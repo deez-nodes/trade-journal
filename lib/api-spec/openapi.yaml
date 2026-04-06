@@ -3,20 +3,23 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Trading Cyber Journal API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: trades
+    description: Trade journal entries
+  - name: stats
+    description: Performance statistics
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +27,178 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /trades:
+    get:
+      operationId: listTrades
+      tags: [trades]
+      summary: List all trades
+      parameters:
+        - name: symbol
+          in: query
+          schema:
+            type: string
+        - name: outcome
+          in: query
+          schema:
+            type: string
+            enum: [win, loss, breakeven, open]
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: List of trades
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Trade"
+    post:
+      operationId: createTrade
+      tags: [trades]
+      summary: Create a new trade
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTradeBody"
+      responses:
+        "201":
+          description: Trade created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Trade"
+
+  /trades/{id}:
+    get:
+      operationId: getTrade
+      tags: [trades]
+      summary: Get a trade by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Trade found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Trade"
+        "404":
+          description: Trade not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      operationId: updateTrade
+      tags: [trades]
+      summary: Update a trade
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateTradeBody"
+      responses:
+        "200":
+          description: Trade updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Trade"
+    delete:
+      operationId: deleteTrade
+      tags: [trades]
+      summary: Delete a trade
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Trade deleted
+
+  /stats/summary:
+    get:
+      operationId: getStatsSummary
+      tags: [stats]
+      summary: Get overall performance summary
+      responses:
+        "200":
+          description: Performance summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatsSummary"
+
+  /stats/by-symbol:
+    get:
+      operationId: getStatsBySymbol
+      tags: [stats]
+      summary: Get performance grouped by symbol
+      responses:
+        "200":
+          description: Performance by symbol
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SymbolStats"
+
+  /stats/equity-curve:
+    get:
+      operationId: getEquityCurve
+      tags: [stats]
+      summary: Get equity curve data points
+      responses:
+        "200":
+          description: Equity curve
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/EquityPoint"
+
+  /stats/recent-trades:
+    get:
+      operationId: getRecentTrades
+      tags: [stats]
+      summary: Get most recent 5 trades
+      responses:
+        "200":
+          description: Recent trades
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Trade"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +209,270 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    Trade:
+      type: object
+      properties:
+        id:
+          type: integer
+        symbol:
+          type: string
+          description: Ticker symbol e.g. AAPL, BTC/USD
+        direction:
+          type: string
+          enum: [long, short]
+        entryDate:
+          type: string
+          description: ISO date string of trade entry
+        exitDate:
+          type: string
+          nullable: true
+          description: ISO date string of trade exit
+        entryPrice:
+          type: number
+        exitPrice:
+          type: number
+          nullable: true
+        quantity:
+          type: number
+        stopLoss:
+          type: number
+          nullable: true
+        takeProfit:
+          type: number
+          nullable: true
+        pnl:
+          type: number
+          nullable: true
+          description: Realized P&L in dollars
+        pnlPercent:
+          type: number
+          nullable: true
+          description: Realized P&L as percentage
+        outcome:
+          type: string
+          nullable: true
+          enum: [win, loss, breakeven, open]
+        setup:
+          type: string
+          nullable: true
+          description: Setup type e.g. breakout, pullback, reversal
+        indicators:
+          type: string
+          nullable: true
+          description: JSON string of indicator settings used
+        notes:
+          type: string
+          nullable: true
+        tags:
+          type: string
+          nullable: true
+          description: Comma-separated tags
+        imageUrl:
+          type: string
+          nullable: true
+          description: Screenshot or chart image URL
+        rating:
+          type: integer
+          nullable: true
+          description: Trade quality rating 1-5
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required:
+        - id
+        - symbol
+        - direction
+        - entryDate
+        - entryPrice
+        - quantity
+        - createdAt
+        - updatedAt
+
+    CreateTradeBody:
+      type: object
+      properties:
+        symbol:
+          type: string
+        direction:
+          type: string
+          enum: [long, short]
+        entryDate:
+          type: string
+        exitDate:
+          type: string
+          nullable: true
+        entryPrice:
+          type: number
+        exitPrice:
+          type: number
+          nullable: true
+        quantity:
+          type: number
+        stopLoss:
+          type: number
+          nullable: true
+        takeProfit:
+          type: number
+          nullable: true
+        setup:
+          type: string
+          nullable: true
+        indicators:
+          type: string
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+        tags:
+          type: string
+          nullable: true
+        imageUrl:
+          type: string
+          nullable: true
+        rating:
+          type: integer
+          nullable: true
+      required:
+        - symbol
+        - direction
+        - entryDate
+        - entryPrice
+        - quantity
+
+    UpdateTradeBody:
+      type: object
+      properties:
+        symbol:
+          type: string
+        direction:
+          type: string
+          enum: [long, short]
+        entryDate:
+          type: string
+        exitDate:
+          type: string
+          nullable: true
+        entryPrice:
+          type: number
+        exitPrice:
+          type: number
+          nullable: true
+        quantity:
+          type: number
+        stopLoss:
+          type: number
+          nullable: true
+        takeProfit:
+          type: number
+          nullable: true
+        setup:
+          type: string
+          nullable: true
+        indicators:
+          type: string
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+        tags:
+          type: string
+          nullable: true
+        imageUrl:
+          type: string
+          nullable: true
+        rating:
+          type: integer
+          nullable: true
+
+    StatsSummary:
+      type: object
+      properties:
+        totalTrades:
+          type: integer
+        openTrades:
+          type: integer
+        winCount:
+          type: integer
+        lossCount:
+          type: integer
+        winRate:
+          type: number
+        totalPnl:
+          type: number
+        avgPnl:
+          type: number
+        avgWin:
+          type: number
+        avgLoss:
+          type: number
+        profitFactor:
+          type: number
+        largestWin:
+          type: number
+        largestLoss:
+          type: number
+        avgRating:
+          type: number
+      required:
+        - totalTrades
+        - openTrades
+        - winCount
+        - lossCount
+        - winRate
+        - totalPnl
+        - avgPnl
+        - avgWin
+        - avgLoss
+        - profitFactor
+        - largestWin
+        - largestLoss
+        - avgRating
+
+    SymbolStats:
+      type: object
+      properties:
+        symbol:
+          type: string
+        tradeCount:
+          type: integer
+        winCount:
+          type: integer
+        winRate:
+          type: number
+        totalPnl:
+          type: number
+        avgPnl:
+          type: number
+      required:
+        - symbol
+        - tradeCount
+        - winCount
+        - winRate
+        - totalPnl
+        - avgPnl
+
+    EquityPoint:
+      type: object
+      properties:
+        date:
+          type: string
+        cumPnl:
+          type: number
+        tradeId:
+          type: integer
+        symbol:
+          type: string
+      required:
+        - date
+        - cumPnl
+        - tradeId
+        - symbol

@@ -16,6 +16,19 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - **API codegen**: Orval (from OpenAPI spec)
 - **Build**: esbuild (CJS bundle)
 
+## Artifacts
+
+### Trading Cyber Journal (`artifacts/trading-journal`)
+- **Type**: React + Vite web app
+- **Preview path**: `/`
+- **Purpose**: Personal trading journal with interactive charts, indicator analysis, and performance tracking
+- **Pages**: Dashboard, Trade Ledger, Trade Detail (with TradingView chart embed), Trade Form (create/edit), Analytics (equity curve, by-symbol breakdown)
+
+### API Server (`artifacts/api-server`)
+- **Type**: Express 5 API
+- **Routes**: `/api/trades`, `/api/stats/summary`, `/api/stats/by-symbol`, `/api/stats/equity-curve`, `/api/stats/recent-trades`
+- **DB**: `trades` table in PostgreSQL
+
 ## Key Commands
 
 - `pnpm run typecheck` — full typecheck across all packages
