@@ -8,19 +8,37 @@
 import type { UpdateTradeBodyDirection } from "./updateTradeBodyDirection";
 
 export interface UpdateTradeBody {
+  /** @minLength 1 */
   symbol?: string;
   direction?: UpdateTradeBodyDirection;
+  /**
+   * Date-only ISO string (YYYY-MM-DD)
+   * @pattern ^\d{4}-\d{2}-\d{2}$
+   */
   entryDate?: string;
+  /**
+   * Date-only ISO string (YYYY-MM-DD)
+   * @pattern ^\d{4}-\d{2}-\d{2}$
+   */
   exitDate?: string | null;
+  /** @exclusiveMinimum 0 */
   entryPrice?: number;
+  /** @exclusiveMinimum 0 */
   exitPrice?: number | null;
+  /** @exclusiveMinimum 0 */
   quantity?: number;
+  /** @exclusiveMinimum 0 */
   stopLoss?: number | null;
+  /** @exclusiveMinimum 0 */
   takeProfit?: number | null;
   setup?: string | null;
   indicators?: string | null;
   notes?: string | null;
   tags?: string | null;
   imageUrl?: string | null;
+  /**
+   * @minimum 1
+   * @maximum 5
+   */
   rating?: number | null;
 }

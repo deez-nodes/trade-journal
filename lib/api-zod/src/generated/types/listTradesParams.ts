@@ -10,6 +10,13 @@ import type { ListTradesOutcome } from "./listTradesOutcome";
 export type ListTradesParams = {
   symbol?: string;
   outcome?: ListTradesOutcome;
+  /**
+   * @minimum 1
+   * @maximum 500
+   */
   limit?: number;
+  /**
+   * @minimum 0
+   */
   offset?: number;
 };

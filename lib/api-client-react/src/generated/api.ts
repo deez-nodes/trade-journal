@@ -17,14 +17,17 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
+  CreateStrategyBody,
   CreateTradeBody,
   EquityPoint,
   ErrorResponse,
   HealthStatus,
   ListTradesParams,
   StatsSummary,
+  Strategy,
   SymbolStats,
   Trade,
+  UpdateStrategyBody,
   UpdateTradeBody,
 } from "./api.schemas";
 
@@ -546,6 +549,338 @@ export const useDeleteTrade = <
   TContext
 > => {
   return useMutation(getDeleteTradeMutationOptions(options));
+};
+
+/**
+ * @summary List all strategies
+ */
+export const getListStrategiesUrl = () => {
+  return `/api/strategies`;
+};
+
+export const listStrategies = async (
+  options?: RequestInit,
+): Promise<Strategy[]> => {
+  return customFetch<Strategy[]>(getListStrategiesUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListStrategiesQueryKey = () => {
+  return [`/api/strategies`] as const;
+};
+
+export const getListStrategiesQueryOptions = <
+  TData = Awaited<ReturnType<typeof listStrategies>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listStrategies>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListStrategiesQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listStrategies>>> = ({
+    signal,
+  }) => listStrategies({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listStrategies>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListStrategiesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listStrategies>>
+>;
+export type ListStrategiesQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List all strategies
+ */
+
+export function useListStrategies<
+  TData = Awaited<ReturnType<typeof listStrategies>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listStrategies>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListStrategiesQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Create a new strategy
+ */
+export const getCreateStrategyUrl = () => {
+  return `/api/strategies`;
+};
+
+export const createStrategy = async (
+  createStrategyBody: CreateStrategyBody,
+  options?: RequestInit,
+): Promise<Strategy> => {
+  return customFetch<Strategy>(getCreateStrategyUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createStrategyBody),
+  });
+};
+
+export const getCreateStrategyMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createStrategy>>,
+    TError,
+    { data: BodyType<CreateStrategyBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createStrategy>>,
+  TError,
+  { data: BodyType<CreateStrategyBody> },
+  TContext
+> => {
+  const mutationKey = ["createStrategy"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createStrategy>>,
+    { data: BodyType<CreateStrategyBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createStrategy(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateStrategyMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createStrategy>>
+>;
+export type CreateStrategyMutationBody = BodyType<CreateStrategyBody>;
+export type CreateStrategyMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Create a new strategy
+ */
+export const useCreateStrategy = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createStrategy>>,
+    TError,
+    { data: BodyType<CreateStrategyBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createStrategy>>,
+  TError,
+  { data: BodyType<CreateStrategyBody> },
+  TContext
+> => {
+  return useMutation(getCreateStrategyMutationOptions(options));
+};
+
+/**
+ * @summary Update a strategy
+ */
+export const getUpdateStrategyUrl = (id: number) => {
+  return `/api/strategies/${id}`;
+};
+
+export const updateStrategy = async (
+  id: number,
+  updateStrategyBody: UpdateStrategyBody,
+  options?: RequestInit,
+): Promise<Strategy> => {
+  return customFetch<Strategy>(getUpdateStrategyUrl(id), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(updateStrategyBody),
+  });
+};
+
+export const getUpdateStrategyMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateStrategy>>,
+    TError,
+    { id: number; data: BodyType<UpdateStrategyBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateStrategy>>,
+  TError,
+  { id: number; data: BodyType<UpdateStrategyBody> },
+  TContext
+> => {
+  const mutationKey = ["updateStrategy"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateStrategy>>,
+    { id: number; data: BodyType<UpdateStrategyBody> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return updateStrategy(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateStrategyMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateStrategy>>
+>;
+export type UpdateStrategyMutationBody = BodyType<UpdateStrategyBody>;
+export type UpdateStrategyMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Update a strategy
+ */
+export const useUpdateStrategy = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateStrategy>>,
+    TError,
+    { id: number; data: BodyType<UpdateStrategyBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateStrategy>>,
+  TError,
+  { id: number; data: BodyType<UpdateStrategyBody> },
+  TContext
+> => {
+  return useMutation(getUpdateStrategyMutationOptions(options));
+};
+
+/**
+ * @summary Delete a strategy
+ */
+export const getDeleteStrategyUrl = (id: number) => {
+  return `/api/strategies/${id}`;
+};
+
+export const deleteStrategy = async (
+  id: number,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeleteStrategyUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteStrategyMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteStrategy>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteStrategy>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["deleteStrategy"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteStrategy>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteStrategy(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteStrategyMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteStrategy>>
+>;
+
+export type DeleteStrategyMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Delete a strategy
+ */
+export const useDeleteStrategy = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteStrategy>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteStrategy>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getDeleteStrategyMutationOptions(options));
 };
 
 /**

@@ -7,6 +7,7 @@ import {
   GetEquityCurveResponse,
   GetRecentTradesResponse,
 } from "@workspace/api-zod";
+import { toTradeResponse } from "../lib/trade-serializer";
 
 const router: IRouter = Router();
 
@@ -60,10 +61,11 @@ router.get("/stats/summary", async (_req, res): Promise<void> => {
 router.get("/stats/by-symbol", async (_req, res): Promise<void> => {
   const rows = await db.select().from(tradesTable);
 
-  const bySymbol: Record<string, { wins: number; count: number; pnls: number[] }> = {};
+  const bySymbol: Record<string, { wins: number; count: number; closed: number; pnls: number[] }> = {};
   for (const row of rows) {
-    if (!bySymbol[row.symbol]) bySymbol[row.symbol] = { wins: 0, count: 0, pnls: [] };
+    if (!bySymbol[row.symbol]) bySymbol[row.symbol] = { wins: 0, count: 0, closed: 0, pnls: [] };
     bySymbol[row.symbol].count++;
+    if (row.outcome && row.outcome !== "open") bySymbol[row.symbol].closed++;
     if (row.outcome === "win") bySymbol[row.symbol].wins++;
     if (row.pnl != null) bySymbol[row.symbol].pnls.push(toNum(row.pnl));
   }
@@ -72,7 +74,8 @@ router.get("/stats/by-symbol", async (_req, res): Promise<void> => {
     symbol,
     tradeCount: stats.count,
     winCount: stats.wins,
-    winRate: stats.count > 0 ? (stats.wins / stats.count) * 100 : 0,
+    // Win rate over closed trades only, consistent with /stats/summary
+    winRate: stats.closed > 0 ? (stats.wins / stats.closed) * 100 : 0,
     totalPnl: stats.pnls.reduce((a, b) => a + b, 0),
     avgPnl: stats.pnls.length > 0 ? stats.pnls.reduce((a, b) => a + b, 0) / stats.pnls.length : 0,
   })).sort((a, b) => b.totalPnl - a.totalPnl);
@@ -81,17 +84,19 @@ router.get("/stats/by-symbol", async (_req, res): Promise<void> => {
 });
 
 router.get("/stats/equity-curve", async (_req, res): Promise<void> => {
+  // PnL is realized at exit, so the curve runs on exit date (entry date is the
+  // fallback for legacy rows closed without one)
   const rows = await db
     .select()
     .from(tradesTable)
     .where(sql`${tradesTable.outcome} != 'open' AND ${tradesTable.pnl} IS NOT NULL`)
-    .orderBy(sql`${tradesTable.entryDate} ASC, ${tradesTable.id} ASC`);
+    .orderBy(sql`COALESCE(${tradesTable.exitDate}, ${tradesTable.entryDate}) ASC, ${tradesTable.id} ASC`);
 
   let cumPnl = 0;
   const curve = rows.map((r) => {
     cumPnl += toNum(r.pnl);
     return {
-      date: r.entryDate,
+      date: r.exitDate ?? r.entryDate,
       cumPnl: parseFloat(cumPnl.toFixed(4)),
       tradeId: r.id,
       symbol: r.symbol,
@@ -108,20 +113,7 @@ router.get("/stats/recent-trades", async (_req, res): Promise<void> => {
     .orderBy(sql`${tradesTable.createdAt} DESC`)
     .limit(5);
 
-  const mapped = rows.map((r) => ({
-    ...r,
-    entryPrice: parseFloat(r.entryPrice as string),
-    exitPrice: r.exitPrice != null ? parseFloat(r.exitPrice as string) : null,
-    quantity: parseFloat(r.quantity as string),
-    stopLoss: r.stopLoss != null ? parseFloat(r.stopLoss as string) : null,
-    takeProfit: r.takeProfit != null ? parseFloat(r.takeProfit as string) : null,
-    pnl: r.pnl != null ? parseFloat(r.pnl as string) : null,
-    pnlPercent: r.pnlPercent != null ? parseFloat(r.pnlPercent as string) : null,
-    createdAt: r.createdAt.toISOString(),
-    updatedAt: r.updatedAt.toISOString(),
-  }));
-
-  res.json(GetRecentTradesResponse.parse(mapped));
+  res.json(GetRecentTradesResponse.parse(rows.map(toTradeResponse)));
 });
 
 export default router;

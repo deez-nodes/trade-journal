@@ -118,6 +118,37 @@ export interface UpdateTradeBody {
   rating?: number | null;
 }
 
+export interface Strategy {
+  id: number;
+  /** Strategy name e.g. Bullish Breakout Day Trader */
+  name: string;
+  description?: string | null;
+  /** Execution criteria checklist items */
+  execution: string[];
+  /** Trade invalidator checklist items */
+  invalidators: string[];
+  /** Indicator checklist items */
+  indicators: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateStrategyBody {
+  name: string;
+  description?: string | null;
+  execution?: string[];
+  invalidators?: string[];
+  indicators?: string[];
+}
+
+export interface UpdateStrategyBody {
+  name?: string;
+  description?: string | null;
+  execution?: string[];
+  invalidators?: string[];
+  indicators?: string[];
+}
+
 export interface StatsSummary {
   totalTrades: number;
   openTrades: number;

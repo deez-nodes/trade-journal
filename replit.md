@@ -22,12 +22,16 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - **Type**: React + Vite web app
 - **Preview path**: `/`
 - **Purpose**: Personal trading journal with interactive charts, indicator analysis, and performance tracking
-- **Pages**: Dashboard, Trade Ledger, Trade Detail (with TradingView chart embed), Trade Form (create/edit), Analytics (equity curve, by-symbol breakdown)
+- **Pages**: Dashboard, Trade Ledger, Trade Detail (with TradingView chart embed), Trade Form (create/edit), Strategy Playbook (checklists), Analytics (equity curve, by-symbol breakdown)
+- **Shared frontend helpers**: `src/lib/format.ts` (money/percent/date formatting, PnL color tokens `text-win`/`text-loss`), `src/lib/queries.ts` (`invalidateTradeData` — call after any trade mutation), `src/components/outcome-badge.tsx`, `src/components/trading-view-chart.tsx`
+- **Dates** are date-only ISO strings (YYYY-MM-DD); format with `formatDate` (parseISO), never `new Date(str)` (UTC shift)
 
 ### API Server (`artifacts/api-server`)
 - **Type**: Express 5 API
-- **Routes**: `/api/trades`, `/api/stats/summary`, `/api/stats/by-symbol`, `/api/stats/equity-curve`, `/api/stats/recent-trades`
-- **DB**: `trades` table in PostgreSQL
+- **Routes**: `/api/trades`, `/api/strategies`, `/api/stats/summary`, `/api/stats/by-symbol`, `/api/stats/equity-curve`, `/api/stats/recent-trades`
+- **DB**: `trades` and `strategies` tables in PostgreSQL
+- **Conventions**: validate requests and responses with `@workspace/api-zod` schemas; trade row serialization lives in `src/lib/trade-serializer.ts`; errors leave as JSON via the handlers in `app.ts`
+- **Known gap**: no authentication yet — the API is public
 
 ## Key Commands
 

@@ -1,11 +1,10 @@
 import { Link, useLocation } from "wouter";
-import { 
-  BarChart3, 
-  LayoutDashboard, 
-  List, 
-  Plus, 
-  Settings,
-  LineChart,
+import {
+  BarChart3,
+  LayoutDashboard,
+  List,
+  ListChecks,
+  Plus,
   TerminalSquare
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -20,6 +19,7 @@ export function Layout({ children }: LayoutProps) {
   const navItems = [
     { href: "/", icon: LayoutDashboard, label: "Command Center" },
     { href: "/trades", icon: List, label: "Ledger" },
+    { href: "/strategies", icon: ListChecks, label: "Playbook" },
     { href: "/stats", icon: BarChart3, label: "Analytics" },
   ];
 

@@ -12,6 +12,8 @@ tags:
     description: Health operations
   - name: trades
     description: Trade journal entries
+  - name: strategies
+    description: Strategy playbook with entry checklists
   - name: stats
     description: Performance statistics
 paths:
@@ -47,11 +49,14 @@ paths:
           in: query
           schema:
             type: integer
+            minimum: 1
+            maximum: 500
             default: 50
         - name: offset
           in: query
           schema:
             type: integer
+            minimum: 0
             default: 0
       responses:
         "200":
@@ -140,6 +145,82 @@ paths:
       responses:
         "204":
           description: Trade deleted
+
+  /strategies:
+    get:
+      operationId: listStrategies
+      tags: [strategies]
+      summary: List all strategies
+      responses:
+        "200":
+          description: List of strategies
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Strategy"
+    post:
+      operationId: createStrategy
+      tags: [strategies]
+      summary: Create a new strategy
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateStrategyBody"
+      responses:
+        "201":
+          description: Strategy created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Strategy"
+
+  /strategies/{id}:
+    patch:
+      operationId: updateStrategy
+      tags: [strategies]
+      summary: Update a strategy
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateStrategyBody"
+      responses:
+        "200":
+          description: Strategy updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Strategy"
+        "404":
+          description: Strategy not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteStrategy
+      tags: [strategies]
+      summary: Delete a strategy
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Strategy deleted
 
   /stats/summary:
     get:
@@ -302,26 +383,36 @@ components:
       properties:
         symbol:
           type: string
+          minLength: 1
         direction:
           type: string
           enum: [long, short]
         entryDate:
           type: string
+          pattern: '^\d{4}-\d{2}-\d{2}$'
+          description: Date-only ISO string (YYYY-MM-DD)
         exitDate:
           type: string
+          pattern: '^\d{4}-\d{2}-\d{2}$'
           nullable: true
+          description: Date-only ISO string (YYYY-MM-DD)
         entryPrice:
           type: number
+          exclusiveMinimum: 0
         exitPrice:
           type: number
+          exclusiveMinimum: 0
           nullable: true
         quantity:
           type: number
+          exclusiveMinimum: 0
         stopLoss:
           type: number
+          exclusiveMinimum: 0
           nullable: true
         takeProfit:
           type: number
+          exclusiveMinimum: 0
           nullable: true
         setup:
           type: string
@@ -340,6 +431,8 @@ components:
           nullable: true
         rating:
           type: integer
+          minimum: 1
+          maximum: 5
           nullable: true
       required:
         - symbol
@@ -353,26 +446,36 @@ components:
       properties:
         symbol:
           type: string
+          minLength: 1
         direction:
           type: string
           enum: [long, short]
         entryDate:
           type: string
+          pattern: '^\d{4}-\d{2}-\d{2}$'
+          description: Date-only ISO string (YYYY-MM-DD)
         exitDate:
           type: string
+          pattern: '^\d{4}-\d{2}-\d{2}$'
           nullable: true
+          description: Date-only ISO string (YYYY-MM-DD)
         entryPrice:
           type: number
+          exclusiveMinimum: 0
         exitPrice:
           type: number
+          exclusiveMinimum: 0
           nullable: true
         quantity:
           type: number
+          exclusiveMinimum: 0
         stopLoss:
           type: number
+          exclusiveMinimum: 0
           nullable: true
         takeProfit:
           type: number
+          exclusiveMinimum: 0
           nullable: true
         setup:
           type: string
@@ -391,7 +494,94 @@ components:
           nullable: true
         rating:
           type: integer
+          minimum: 1
+          maximum: 5
           nullable: true
+
+    Strategy:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+          description: Strategy name e.g. Bullish Breakout Day Trader
+        description:
+          type: string
+          nullable: true
+        execution:
+          type: array
+          items:
+            type: string
+          description: Execution criteria checklist items
+        invalidators:
+          type: array
+          items:
+            type: string
+          description: Trade invalidator checklist items
+        indicators:
+          type: array
+          items:
+            type: string
+          description: Indicator checklist items
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required:
+        - id
+        - name
+        - execution
+        - invalidators
+        - indicators
+        - createdAt
+        - updatedAt
+
+    CreateStrategyBody:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        description:
+          type: string
+          nullable: true
+        execution:
+          type: array
+          items:
+            type: string
+        invalidators:
+          type: array
+          items:
+            type: string
+        indicators:
+          type: array
+          items:
+            type: string
+      required:
+        - name
+
+    UpdateStrategyBody:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        description:
+          type: string
+          nullable: true
+        execution:
+          type: array
+          items:
+            type: string
+        invalidators:
+          type: array
+          items:
+            type: string
+        indicators:
+          type: array
+          items:
+            type: string
 
     StatsSummary:
       type: object

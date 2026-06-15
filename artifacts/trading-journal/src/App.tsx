@@ -10,6 +10,7 @@ import Dashboard from "@/pages/dashboard";
 import Trades from "@/pages/trades";
 import TradeForm from "@/pages/trade-form";
 import TradeDetail from "@/pages/trade-detail";
+import Strategies from "@/pages/strategies";
 import Stats from "@/pages/stats";
 
 const queryClient = new QueryClient();
@@ -23,6 +24,7 @@ function Router() {
         <Route path="/trades/new" component={TradeForm} />
         <Route path="/trades/:id" component={TradeDetail} />
         <Route path="/trades/:id/edit" component={TradeForm} />
+        <Route path="/strategies" component={Strategies} />
         <Route path="/stats" component={Stats} />
         <Route component={NotFound} />
       </Switch>

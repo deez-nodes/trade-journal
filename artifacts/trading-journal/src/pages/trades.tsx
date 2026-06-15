@@ -5,24 +5,19 @@ import { Link, useLocation } from "wouter";
 import { ArrowDownRight, ArrowUpRight, Plus, Search, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-
-const outcomeBadge = (outcome?: string | null) => {
-  if (!outcome || outcome === "open") return <Badge className="bg-yellow-500/20 text-yellow-400 border border-yellow-500/30 font-mono text-xs">OPEN</Badge>;
-  if (outcome === "win") return <Badge className="bg-green-500/20 text-green-400 border border-green-500/30 font-mono text-xs">WIN</Badge>;
-  if (outcome === "loss") return <Badge className="bg-red-500/20 text-red-400 border border-red-500/30 font-mono text-xs">LOSS</Badge>;
-  return <Badge className="bg-muted text-muted-foreground font-mono text-xs">B/E</Badge>;
-};
-
-const fmt = (n?: number | null) => n != null ? new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 }).format(n) : "-";
+import { OutcomeBadge } from "@/components/outcome-badge";
+import { formatDate, formatMoney, formatPercent, pnlColorClass } from "@/lib/format";
+import { invalidateTradeData } from "@/lib/queries";
+import { useToast } from "@/hooks/use-toast";
 
 export default function Trades() {
   const [search, setSearch] = useState("");
   const [outcomeFilter, setOutcomeFilter] = useState<string>("all");
   const [, navigate] = useLocation();
   const queryClient = useQueryClient();
+  const { toast } = useToast();
 
   const params = {
     ...(outcomeFilter !== "all" ? { outcome: outcomeFilter as any } : {}),
@@ -35,9 +30,13 @@ export default function Trades() {
 
   const { mutate: deleteTrade } = useDeleteTrade({
     mutation: {
-      onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey: getListTradesQueryKey() });
-      }
+      onSuccess: () => invalidateTradeData(queryClient),
+      onError: (error) =>
+        toast({
+          title: "DELETE_FAILED",
+          description: error instanceof Error ? error.message : "Request failed",
+          variant: "destructive",
+        }),
     }
   });
 
@@ -131,15 +130,15 @@ export default function Trades() {
                     </span>
                   </td>
                   <td className="px-4 py-3 font-mono font-bold text-base">{trade.symbol}</td>
-                  <td className="px-4 py-3 font-mono text-muted-foreground text-xs">{trade.entryDate}</td>
-                  <td className="px-4 py-3 font-mono text-muted-foreground text-xs">{trade.exitDate ?? <span className="text-yellow-400">ACTIVE</span>}</td>
-                  <td className={`px-4 py-3 font-mono font-bold ${trade.pnl == null ? 'text-muted-foreground' : trade.pnl > 0 ? 'text-green-400' : 'text-red-400'}`}>
-                    {fmt(trade.pnl)}
+                  <td className="px-4 py-3 font-mono text-muted-foreground text-xs">{formatDate(trade.entryDate)}</td>
+                  <td className="px-4 py-3 font-mono text-muted-foreground text-xs">{trade.exitDate ? formatDate(trade.exitDate) : <span className="text-yellow-400">ACTIVE</span>}</td>
+                  <td className={`px-4 py-3 font-mono font-bold ${pnlColorClass(trade.pnl)}`}>
+                    {formatMoney(trade.pnl)}
                   </td>
-                  <td className={`px-4 py-3 font-mono text-sm ${trade.pnlPercent == null ? 'text-muted-foreground' : trade.pnlPercent > 0 ? 'text-green-400' : 'text-red-400'}`}>
-                    {trade.pnlPercent != null ? `${trade.pnlPercent.toFixed(2)}%` : "-"}
+                  <td className={`px-4 py-3 font-mono text-sm ${pnlColorClass(trade.pnlPercent)}`}>
+                    {formatPercent(trade.pnlPercent, 2)}
                   </td>
-                  <td className="px-4 py-3">{outcomeBadge(trade.outcome)}</td>
+                  <td className="px-4 py-3"><OutcomeBadge outcome={trade.outcome} /></td>
                   <td className="px-4 py-3 text-xs text-muted-foreground font-mono">{trade.setup ?? "-"}</td>
                   <td className="px-4 py-3 font-mono text-xs text-primary">
                     {trade.rating ? "★".repeat(trade.rating) : "-"}

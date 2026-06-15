@@ -1,24 +1,14 @@
-import { useGetStatsSummary, useGetEquityCurve, useGetRecentTrades, useGetStatsBySymbol } from "@workspace/api-client-react";
+import { useGetStatsSummary, useGetRecentTrades, useGetStatsBySymbol } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Activity, ArrowDownRight, ArrowUpRight, Target, TrendingUp, Trophy } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Link } from "wouter";
-import { Badge } from "@/components/ui/badge";
+import { formatDate, formatMoney, formatPercent, formatProfitFactor, pnlColorClass } from "@/lib/format";
 
 export default function Dashboard() {
   const { data: summary, isLoading: isLoadingSummary } = useGetStatsSummary();
   const { data: recentTrades, isLoading: isLoadingTrades } = useGetRecentTrades();
   const { data: symbolStats, isLoading: isLoadingSymbols } = useGetStatsBySymbol();
-
-  const formatMoney = (val?: number) => {
-    if (val === undefined) return "$0.00";
-    return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(val);
-  };
-
-  const formatPercent = (val?: number) => {
-    if (val === undefined) return "0.0%";
-    return `${val.toFixed(1)}%`;
-  };
 
   return (
     <div className="max-w-6xl mx-auto space-y-8">
@@ -44,9 +34,9 @@ export default function Dashboard() {
           icon={Target}
           loading={isLoadingSummary}
         />
-        <StatCard 
-          title="Profit Factor" 
-          value={summary ? summary.profitFactor.toFixed(2) : undefined} 
+        <StatCard
+          title="Profit Factor"
+          value={summary ? formatProfitFactor(summary.profitFactor) : undefined}
           icon={TrendingUp}
           loading={isLoadingSummary}
         />
@@ -81,14 +71,14 @@ export default function Dashboard() {
                       </div>
                       <div>
                         <div className="font-mono font-bold text-lg">{trade.symbol}</div>
-                        <div className="text-xs text-muted-foreground">{new Date(trade.entryDate).toLocaleDateString()}</div>
+                        <div className="text-xs text-muted-foreground">{formatDate(trade.entryDate)}</div>
                       </div>
                     </div>
-                    
+
                     <div className="flex items-center gap-6">
                       <div className="text-right">
-                        <div className={`font-mono font-bold ${trade.pnl && trade.pnl > 0 ? 'text-win' : trade.pnl && trade.pnl < 0 ? 'text-loss' : 'text-muted-foreground'}`}>
-                          {trade.pnl ? formatMoney(trade.pnl) : '-'}
+                        <div className={`font-mono font-bold ${pnlColorClass(trade.pnl)}`}>
+                          {formatMoney(trade.pnl)}
                         </div>
                         <div className="text-xs text-muted-foreground uppercase">{trade.outcome || 'open'}</div>
                       </div>

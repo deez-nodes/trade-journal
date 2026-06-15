@@ -1,21 +1,16 @@
 import { useParams, useLocation } from "wouter";
 import { Link } from "wouter";
-import { useGetTrade, useDeleteTrade, getGetTradeQueryKey, getListTradesQueryKey } from "@workspace/api-client-react";
+import { useGetTrade, useDeleteTrade, getGetTradeQueryKey } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ArrowDownRight, ArrowUpRight, Edit, Star, Trash2, ExternalLink } from "lucide-react";
+import { ArrowLeft, ArrowDownRight, ArrowUpRight, Edit, Trash2, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-
-const fmt = (n?: number | null) =>
-  n != null ? new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 }).format(n) : "-";
-
-const outcomeBadge = (outcome?: string | null) => {
-  if (!outcome || outcome === "open") return <Badge className="bg-yellow-500/20 text-yellow-400 border border-yellow-500/30 font-mono">OPEN</Badge>;
-  if (outcome === "win") return <Badge className="bg-green-500/20 text-green-400 border border-green-500/30 font-mono">WIN</Badge>;
-  if (outcome === "loss") return <Badge className="bg-red-500/20 text-red-400 border border-red-500/30 font-mono">LOSS</Badge>;
-  return <Badge className="bg-muted text-muted-foreground font-mono">BREAKEVEN</Badge>;
-};
+import { OutcomeBadge } from "@/components/outcome-badge";
+import { TradingViewChart } from "@/components/trading-view-chart";
+import { formatDate, formatMoney, formatPercent, pnlColorClass } from "@/lib/format";
+import { invalidateTradeData } from "@/lib/queries";
+import { useToast } from "@/hooks/use-toast";
 
 function DataRow({ label, value, mono = true, className = "" }: { label: string; value: React.ReactNode; mono?: boolean; className?: string }) {
   return (
@@ -26,16 +21,16 @@ function DataRow({ label, value, mono = true, className = "" }: { label: string;
   );
 }
 
-function TradingViewWidget({ symbol, date }: { symbol: string; date: string }) {
-  const tvSymbol = symbol.replace("/", "").toUpperCase();
-  const widgetUrl = `https://www.tradingview.com/chart/?symbol=${encodeURIComponent(tvSymbol)}&interval=D`;
-  
+function TradingViewPanel({ symbol, date }: { symbol: string; date: string }) {
+  const tvSymbol = symbol.replaceAll("/", "").toUpperCase();
+  const chartUrl = `https://www.tradingview.com/chart/?symbol=${encodeURIComponent(tvSymbol)}&interval=D`;
+
   return (
-    <div className="border border-border rounded-md overflow-hidden bg-[#0d1117]" style={{ height: 420 }}>
+    <div className="border border-border rounded-md overflow-hidden bg-[#0d1117] flex flex-col" style={{ height: 420 }}>
       <div className="flex items-center justify-between px-4 py-2 border-b border-border bg-card">
-        <span className="font-mono text-xs text-primary uppercase tracking-wider">CHART // {symbol} // {date}</span>
+        <span className="font-mono text-xs text-primary uppercase tracking-wider">CHART // {symbol} // {formatDate(date)}</span>
         <a
-          href={widgetUrl}
+          href={chartUrl}
           target="_blank"
           rel="noopener noreferrer"
           className="flex items-center gap-1 text-xs font-mono text-muted-foreground hover:text-primary transition-colors"
@@ -43,13 +38,9 @@ function TradingViewWidget({ symbol, date }: { symbol: string; date: string }) {
           <ExternalLink className="h-3 w-3" /> Open in TradingView
         </a>
       </div>
-      <iframe
-        key={`${tvSymbol}-${date}`}
-        src={`https://www.tradingview.com/widgetsnippet/embed/?symbol=${encodeURIComponent(tvSymbol)}&interval=D&theme=dark&style=1&locale=en&toolbar_bg=%230d1117&enable_publishing=false&hide_top_toolbar=false&save_image=false&container_id=tv-${tvSymbol}`}
-        style={{ width: "100%", height: "100%", border: "none" }}
-        title={`${symbol} chart`}
-        allowTransparency
-      />
+      <div className="flex-1 min-h-0">
+        <TradingViewChart symbol={tvSymbol} interval="D" />
+      </div>
     </div>
   );
 }
@@ -64,12 +55,20 @@ export default function TradeDetail() {
     query: { enabled: !!id && !isNaN(id), queryKey: getGetTradeQueryKey(id) }
   });
 
+  const { toast } = useToast();
+
   const { mutate: deleteTrade, isPending: isDeleting } = useDeleteTrade({
     mutation: {
       onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey: getListTradesQueryKey() });
+        invalidateTradeData(queryClient);
         navigate("/trades");
-      }
+      },
+      onError: (error) =>
+        toast({
+          title: "DELETE_FAILED",
+          description: error instanceof Error ? error.message : "Request failed",
+          variant: "destructive",
+        }),
     }
   });
 
@@ -115,8 +114,8 @@ export default function TradeDetail() {
             <div>
               <h1 className="text-3xl font-bold tracking-tight font-mono">{trade.symbol}</h1>
               <div className="flex items-center gap-2 mt-1">
-                {outcomeBadge(trade.outcome)}
-                <span className="text-xs font-mono text-muted-foreground uppercase">{trade.direction} // {trade.entryDate}</span>
+                <OutcomeBadge outcome={trade.outcome} />
+                <span className="text-xs font-mono text-muted-foreground uppercase">{trade.direction} // {formatDate(trade.entryDate)}</span>
               </div>
             </div>
           </div>
@@ -146,16 +145,16 @@ export default function TradeDetail() {
 
       {/* P&L Banner */}
       {trade.pnl != null && (
-        <div className={`p-5 rounded-md border flex items-center justify-between ${trade.pnl >= 0 ? 'bg-green-500/10 border-green-500/30' : 'bg-red-500/10 border-red-500/30'}`}>
+        <div className={`p-5 rounded-md border flex items-center justify-between ${trade.pnl >= 0 ? 'bg-win/10 border-win/30' : 'bg-loss/10 border-loss/30'}`}>
           <div>
             <div className="text-xs font-mono text-muted-foreground uppercase tracking-wider mb-1">Realized P&L</div>
-            <div className={`text-4xl font-bold font-mono ${trade.pnl >= 0 ? 'text-green-400' : 'text-red-400'}`}>
-              {fmt(trade.pnl)}
+            <div className={`text-4xl font-bold font-mono ${trade.pnl >= 0 ? 'text-win' : 'text-loss'}`}>
+              {formatMoney(trade.pnl)}
             </div>
           </div>
           <div className="text-right">
-            <div className={`text-2xl font-bold font-mono ${trade.pnl >= 0 ? 'text-green-400' : 'text-red-400'}`}>
-              {trade.pnlPercent != null ? `${trade.pnlPercent.toFixed(2)}%` : ""}
+            <div className={`text-2xl font-bold font-mono ${trade.pnl >= 0 ? 'text-win' : 'text-loss'}`}>
+              {trade.pnlPercent != null ? formatPercent(trade.pnlPercent, 2) : ""}
             </div>
             {rRatio != null && (
               <div className="text-xs font-mono text-muted-foreground mt-1">R/R: {rRatio.toFixed(2)}</div>
@@ -169,13 +168,13 @@ export default function TradeDetail() {
         <div className="space-y-4">
           <div className="p-5 bg-card border border-border rounded-md">
             <h2 className="font-mono text-xs text-primary uppercase tracking-wider mb-4 border-b border-border pb-2">Position Details</h2>
-            <DataRow label="Entry Date" value={trade.entryDate} />
-            <DataRow label="Exit Date" value={trade.exitDate ?? <span className="text-yellow-400">OPEN</span>} />
-            <DataRow label="Entry Price" value={fmt(trade.entryPrice)} />
-            <DataRow label="Exit Price" value={fmt(trade.exitPrice)} />
+            <DataRow label="Entry Date" value={formatDate(trade.entryDate)} />
+            <DataRow label="Exit Date" value={trade.exitDate ? formatDate(trade.exitDate) : <span className="text-yellow-400">OPEN</span>} />
+            <DataRow label="Entry Price" value={formatMoney(trade.entryPrice)} />
+            <DataRow label="Exit Price" value={formatMoney(trade.exitPrice)} />
             <DataRow label="Quantity" value={trade.quantity?.toLocaleString()} />
-            {trade.stopLoss != null && <DataRow label="Stop Loss" value={fmt(trade.stopLoss)} className="text-red-400" />}
-            {trade.takeProfit != null && <DataRow label="Take Profit" value={fmt(trade.takeProfit)} className="text-green-400" />}
+            {trade.stopLoss != null && <DataRow label="Stop Loss" value={formatMoney(trade.stopLoss)} className="text-loss" />}
+            {trade.takeProfit != null && <DataRow label="Take Profit" value={formatMoney(trade.takeProfit)} className="text-win" />}
           </div>
 
           <div className="p-5 bg-card border border-border rounded-md">
@@ -218,7 +217,7 @@ export default function TradeDetail() {
 
         {/* Right column: chart */}
         <div className="lg:col-span-2 space-y-4">
-          <TradingViewWidget symbol={trade.symbol} date={trade.entryDate} />
+          <TradingViewPanel symbol={trade.symbol} date={trade.entryDate} />
 
           <div className="p-4 bg-card border border-border rounded-md">
             <h2 className="font-mono text-xs text-primary uppercase tracking-wider mb-3 border-b border-border pb-2">Indicator Overlay Guide</h2>

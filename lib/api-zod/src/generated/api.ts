@@ -18,13 +18,23 @@ export const HealthCheckResponse = zod.object({
  * @summary List all trades
  */
 export const listTradesQueryLimitDefault = 50;
+export const listTradesQueryLimitMax = 500;
+
 export const listTradesQueryOffsetDefault = 0;
+export const listTradesQueryOffsetMin = 0;
 
 export const ListTradesQueryParams = zod.object({
   symbol: zod.coerce.string().optional(),
   outcome: zod.enum(["win", "loss", "breakeven", "open"]).optional(),
-  limit: zod.coerce.number().default(listTradesQueryLimitDefault),
-  offset: zod.coerce.number().default(listTradesQueryOffsetDefault),
+  limit: zod.coerce
+    .number()
+    .min(1)
+    .max(listTradesQueryLimitMax)
+    .default(listTradesQueryLimitDefault),
+  offset: zod.coerce
+    .number()
+    .min(listTradesQueryOffsetMin)
+    .default(listTradesQueryOffsetDefault),
 });
 
 export const ListTradesResponseItem = zod.object({
@@ -61,22 +71,48 @@ export const ListTradesResponse = zod.array(ListTradesResponseItem);
 /**
  * @summary Create a new trade
  */
+
+export const createTradeBodyEntryDateRegExp = new RegExp(
+  "^\\d{4}-\\d{2}-\\d{2}$",
+);
+export const createTradeBodyExitDateRegExp = new RegExp(
+  "^\\d{4}-\\d{2}-\\d{2}$",
+);
+export const createTradeBodyEntryPriceExclusiveMin = 0;
+
+export const createTradeBodyExitPriceExclusiveMin = 0;
+
+export const createTradeBodyQuantityExclusiveMin = 0;
+
+export const createTradeBodyStopLossExclusiveMin = 0;
+
+export const createTradeBodyTakeProfitExclusiveMin = 0;
+
+export const createTradeBodyRatingMax = 5;
+
 export const CreateTradeBody = zod.object({
-  symbol: zod.string(),
+  symbol: zod.string().min(1),
   direction: zod.enum(["long", "short"]),
-  entryDate: zod.string(),
-  exitDate: zod.string().nullish(),
-  entryPrice: zod.number(),
-  exitPrice: zod.number().nullish(),
-  quantity: zod.number(),
-  stopLoss: zod.number().nullish(),
-  takeProfit: zod.number().nullish(),
+  entryDate: zod
+    .string()
+    .regex(createTradeBodyEntryDateRegExp)
+    .describe("Date-only ISO string (YYYY-MM-DD)"),
+  exitDate: zod
+    .string()
+    .regex(createTradeBodyExitDateRegExp)
+    .nullish()
+    .describe("Date-only ISO string (YYYY-MM-DD)"),
+  entryPrice: zod.number().gt(createTradeBodyEntryPriceExclusiveMin),
+  exitPrice: zod.number().gt(createTradeBodyExitPriceExclusiveMin).nullish(),
+  quantity: zod.number().gt(createTradeBodyQuantityExclusiveMin),
+  stopLoss: zod.number().gt(createTradeBodyStopLossExclusiveMin).nullish(),
+  takeProfit: zod.number().gt(createTradeBodyTakeProfitExclusiveMin).nullish(),
   setup: zod.string().nullish(),
   indicators: zod.string().nullish(),
   notes: zod.string().nullish(),
   tags: zod.string().nullish(),
   imageUrl: zod.string().nullish(),
-  rating: zod.number().nullish(),
+  rating: zod.number().min(1).max(createTradeBodyRatingMax).nullish(),
 });
 
 /**
@@ -123,22 +159,48 @@ export const UpdateTradeParams = zod.object({
   id: zod.coerce.number(),
 });
 
+export const updateTradeBodyEntryDateRegExp = new RegExp(
+  "^\\d{4}-\\d{2}-\\d{2}$",
+);
+export const updateTradeBodyExitDateRegExp = new RegExp(
+  "^\\d{4}-\\d{2}-\\d{2}$",
+);
+export const updateTradeBodyEntryPriceExclusiveMin = 0;
+
+export const updateTradeBodyExitPriceExclusiveMin = 0;
+
+export const updateTradeBodyQuantityExclusiveMin = 0;
+
+export const updateTradeBodyStopLossExclusiveMin = 0;
+
+export const updateTradeBodyTakeProfitExclusiveMin = 0;
+
+export const updateTradeBodyRatingMax = 5;
+
 export const UpdateTradeBody = zod.object({
-  symbol: zod.string().optional(),
+  symbol: zod.string().min(1).optional(),
   direction: zod.enum(["long", "short"]).optional(),
-  entryDate: zod.string().optional(),
-  exitDate: zod.string().nullish(),
-  entryPrice: zod.number().optional(),
-  exitPrice: zod.number().nullish(),
-  quantity: zod.number().optional(),
-  stopLoss: zod.number().nullish(),
-  takeProfit: zod.number().nullish(),
+  entryDate: zod
+    .string()
+    .regex(updateTradeBodyEntryDateRegExp)
+    .optional()
+    .describe("Date-only ISO string (YYYY-MM-DD)"),
+  exitDate: zod
+    .string()
+    .regex(updateTradeBodyExitDateRegExp)
+    .nullish()
+    .describe("Date-only ISO string (YYYY-MM-DD)"),
+  entryPrice: zod.number().gt(updateTradeBodyEntryPriceExclusiveMin).optional(),
+  exitPrice: zod.number().gt(updateTradeBodyExitPriceExclusiveMin).nullish(),
+  quantity: zod.number().gt(updateTradeBodyQuantityExclusiveMin).optional(),
+  stopLoss: zod.number().gt(updateTradeBodyStopLossExclusiveMin).nullish(),
+  takeProfit: zod.number().gt(updateTradeBodyTakeProfitExclusiveMin).nullish(),
   setup: zod.string().nullish(),
   indicators: zod.string().nullish(),
   notes: zod.string().nullish(),
   tags: zod.string().nullish(),
   imageUrl: zod.string().nullish(),
-  rating: zod.number().nullish(),
+  rating: zod.number().min(1).max(updateTradeBodyRatingMax).nullish(),
 });
 
 export const UpdateTradeResponse = zod.object({
@@ -175,6 +237,74 @@ export const UpdateTradeResponse = zod.object({
  * @summary Delete a trade
  */
 export const DeleteTradeParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+/**
+ * @summary List all strategies
+ */
+export const ListStrategiesResponseItem = zod.object({
+  id: zod.number(),
+  name: zod.string().describe("Strategy name e.g. Bullish Breakout Day Trader"),
+  description: zod.string().nullish(),
+  execution: zod
+    .array(zod.string())
+    .describe("Execution criteria checklist items"),
+  invalidators: zod
+    .array(zod.string())
+    .describe("Trade invalidator checklist items"),
+  indicators: zod.array(zod.string()).describe("Indicator checklist items"),
+  createdAt: zod.string(),
+  updatedAt: zod.string(),
+});
+export const ListStrategiesResponse = zod.array(ListStrategiesResponseItem);
+
+/**
+ * @summary Create a new strategy
+ */
+
+export const CreateStrategyBody = zod.object({
+  name: zod.string().min(1),
+  description: zod.string().nullish(),
+  execution: zod.array(zod.string()).optional(),
+  invalidators: zod.array(zod.string()).optional(),
+  indicators: zod.array(zod.string()).optional(),
+});
+
+/**
+ * @summary Update a strategy
+ */
+export const UpdateStrategyParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const UpdateStrategyBody = zod.object({
+  name: zod.string().min(1).optional(),
+  description: zod.string().nullish(),
+  execution: zod.array(zod.string()).optional(),
+  invalidators: zod.array(zod.string()).optional(),
+  indicators: zod.array(zod.string()).optional(),
+});
+
+export const UpdateStrategyResponse = zod.object({
+  id: zod.number(),
+  name: zod.string().describe("Strategy name e.g. Bullish Breakout Day Trader"),
+  description: zod.string().nullish(),
+  execution: zod
+    .array(zod.string())
+    .describe("Execution criteria checklist items"),
+  invalidators: zod
+    .array(zod.string())
+    .describe("Trade invalidator checklist items"),
+  indicators: zod.array(zod.string()).describe("Indicator checklist items"),
+  createdAt: zod.string(),
+  updatedAt: zod.string(),
+});
+
+/**
+ * @summary Delete a strategy
+ */
+export const DeleteStrategyParams = zod.object({
   id: zod.coerce.number(),
 });
 

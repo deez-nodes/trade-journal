@@ -2,10 +2,7 @@ import { useGetStatsSummary, useGetStatsBySymbol, useGetEquityCurve } from "@wor
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine } from "recharts";
-
-const fmt = (n?: number | null, opts?: Intl.NumberFormatOptions) =>
-  n != null ? new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', ...opts }).format(n) : "-";
-const fmtPct = (n?: number | null) => n != null ? `${n.toFixed(1)}%` : "-";
+import { formatMoney, formatPercent, formatProfitFactor, pnlColorClass } from "@/lib/format";
 
 function StatCard({ label, value, color = "" }: { label: string; value: React.ReactNode; color?: string }) {
   return (
@@ -26,8 +23,8 @@ const CustomTooltip = ({ active, payload, label }: any) => {
     return (
       <div className="bg-card border border-border rounded-md p-3 font-mono text-xs shadow-xl">
         <div className="text-muted-foreground">{label}</div>
-        <div className={`font-bold text-sm mt-1 ${val >= 0 ? 'text-green-400' : 'text-red-400'}`}>
-          {new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(val)}
+        <div className={`font-bold text-sm mt-1 ${val >= 0 ? 'text-win' : 'text-loss'}`}>
+          {formatMoney(val)}
         </div>
         {payload[0].payload?.symbol && <div className="text-muted-foreground mt-1">{payload[0].payload.symbol}</div>}
       </div>
@@ -54,14 +51,14 @@ export default function Stats() {
           Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-24 w-full" />)
         ) : (
           <>
-            <StatCard label="Total P&L" value={fmt(summary?.totalPnl)} color={summary && summary.totalPnl >= 0 ? 'text-green-400' : 'text-red-400'} />
-            <StatCard label="Win Rate" value={fmtPct(summary?.winRate)} color={summary && summary.winRate >= 50 ? 'text-green-400' : 'text-red-400'} />
-            <StatCard label="Profit Factor" value={summary?.profitFactor.toFixed(2)} color={summary && summary.profitFactor >= 1.5 ? 'text-primary' : 'text-muted-foreground'} />
+            <StatCard label="Total P&L" value={formatMoney(summary?.totalPnl)} color={summary && summary.totalPnl >= 0 ? 'text-win' : 'text-loss'} />
+            <StatCard label="Win Rate" value={formatPercent(summary?.winRate)} color={summary && summary.winRate >= 50 ? 'text-win' : 'text-loss'} />
+            <StatCard label="Profit Factor" value={formatProfitFactor(summary?.profitFactor)} color={summary && summary.profitFactor >= 1.5 ? 'text-primary' : 'text-muted-foreground'} />
             <StatCard label="Total Trades" value={summary?.totalTrades} />
-            <StatCard label="Avg Win" value={fmt(summary?.avgWin)} color="text-green-400" />
-            <StatCard label="Avg Loss" value={fmt(summary?.avgLoss)} color="text-red-400" />
-            <StatCard label="Largest Win" value={fmt(summary?.largestWin)} color="text-green-400" />
-            <StatCard label="Largest Loss" value={fmt(summary?.largestLoss)} color="text-red-400" />
+            <StatCard label="Avg Win" value={formatMoney(summary?.avgWin)} color="text-win" />
+            <StatCard label="Avg Loss" value={formatMoney(summary?.avgLoss)} color="text-loss" />
+            <StatCard label="Largest Win" value={formatMoney(summary?.largestWin)} color="text-win" />
+            <StatCard label="Largest Loss" value={formatMoney(summary?.largestLoss)} color="text-loss" />
           </>
         )}
       </div>
@@ -144,9 +141,9 @@ export default function Stats() {
                   <div className="font-mono font-bold text-sm">{row.symbol}</div>
                   <div className="font-mono text-xs text-muted-foreground">{row.tradeCount}</div>
                   <div className="font-mono text-xs text-muted-foreground">{row.winCount}</div>
-                  <div className={`font-mono text-xs ${row.winRate >= 50 ? 'text-green-400' : 'text-red-400'}`}>{fmtPct(row.winRate)}</div>
-                  <div className={`font-mono text-xs font-bold ${row.totalPnl >= 0 ? 'text-green-400' : 'text-red-400'}`}>
-                    {fmt(row.totalPnl, { maximumFractionDigits: 0 })}
+                  <div className={`font-mono text-xs ${row.winRate >= 50 ? 'text-win' : 'text-loss'}`}>{formatPercent(row.winRate)}</div>
+                  <div className={`font-mono text-xs font-bold ${pnlColorClass(row.totalPnl)}`}>
+                    {formatMoney(row.totalPnl)}
                   </div>
                 </div>
               ))}
@@ -172,7 +169,7 @@ export default function Stats() {
             </div>
             <div>
               <div className="font-mono text-xs text-muted-foreground uppercase">Avg Trade P&L</div>
-              <div className={`font-mono font-bold text-lg mt-1 ${summary.avgPnl >= 0 ? 'text-green-400' : 'text-red-400'}`}>{fmt(summary.avgPnl)}</div>
+              <div className={`font-mono font-bold text-lg mt-1 ${pnlColorClass(summary.avgPnl)}`}>{formatMoney(summary.avgPnl)}</div>
             </div>
             <div>
               <div className="font-mono text-xs text-muted-foreground uppercase">Avg Rating</div>

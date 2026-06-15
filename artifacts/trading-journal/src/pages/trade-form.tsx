@@ -3,7 +3,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useLocation, useParams } from "wouter";
-import { useCreateTrade, useUpdateTrade, useGetTrade, getGetTradeQueryKey, getListTradesQueryKey } from "@workspace/api-client-react";
+import { useCreateTrade, useUpdateTrade, useGetTrade, useListStrategies, getGetTradeQueryKey } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,6 +13,9 @@ import { Label } from "@/components/ui/label";
 import { ArrowLeft, Save } from "lucide-react";
 import { Link } from "wouter";
 import { Skeleton } from "@/components/ui/skeleton";
+import { todayLocalISO } from "@/lib/format";
+import { invalidateTradeData } from "@/lib/queries";
+import { useToast } from "@/hooks/use-toast";
 
 const tradeSchema = z.object({
   symbol: z.string().min(1, "Symbol required"),
@@ -53,11 +56,15 @@ export default function TradeForm() {
     query: { enabled: isEdit && !!id, queryKey: getGetTradeQueryKey(id!) }
   });
 
+  const { data: strategies } = useListStrategies();
+
+  const { toast } = useToast();
+
   const { register, handleSubmit, setValue, watch, reset, formState: { errors, isSubmitting } } = useForm<TradeFormValues>({
     resolver: zodResolver(tradeSchema),
     defaultValues: {
       direction: "long",
-      entryDate: new Date().toISOString().split("T")[0],
+      entryDate: todayLocalISO(),
     }
   });
 
@@ -84,16 +91,14 @@ export default function TradeForm() {
 
   const { mutateAsync: createTrade } = useCreateTrade({
     mutation: {
-      onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey: getListTradesQueryKey() });
-      }
+      onSuccess: () => invalidateTradeData(queryClient),
     }
   });
 
   const { mutateAsync: updateTrade } = useUpdateTrade({
     mutation: {
       onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey: getListTradesQueryKey() });
+        invalidateTradeData(queryClient);
         if (id) queryClient.invalidateQueries({ queryKey: getGetTradeQueryKey(id) });
       }
     }
@@ -113,12 +118,20 @@ export default function TradeForm() {
       rating: data.rating || null,
     };
 
-    if (isEdit && id) {
-      await updateTrade({ id, data: payload });
-      navigate(`/trades/${id}`);
-    } else {
-      const trade = await createTrade({ data: payload });
-      navigate(`/trades/${trade.id}`);
+    try {
+      if (isEdit && id) {
+        await updateTrade({ id, data: payload });
+        navigate(`/trades/${id}`);
+      } else {
+        const trade = await createTrade({ data: payload });
+        navigate(`/trades/${trade.id}`);
+      }
+    } catch (error) {
+      toast({
+        title: "SAVE_FAILED",
+        description: error instanceof Error ? error.message : "Request failed",
+        variant: "destructive",
+      });
     }
   };
 
@@ -219,19 +232,29 @@ export default function TradeForm() {
           <h2 className="font-mono text-xs text-primary uppercase tracking-wider border-b border-border pb-2">Strategy & Analysis</h2>
 
           <div className="grid grid-cols-2 gap-4">
-            <FieldGroup label="Setup Type">
+            <FieldGroup label="Setup / Strategy">
               <Input
                 {...register("setup")}
-                placeholder="Breakout, Pullback, Reversal..."
+                list="strategy-options"
+                placeholder="Breakout, Pullback, or pick from playbook..."
                 className="font-mono bg-background border-border"
               />
+              <datalist id="strategy-options">
+                {strategies?.map((s) => (
+                  <option key={s.id} value={s.name} />
+                ))}
+              </datalist>
             </FieldGroup>
             <FieldGroup label="Rating (1-5)">
-              <Select value={watch("rating")?.toString() ?? ""} onValueChange={(v) => setValue("rating", parseInt(v))}>
+              <Select
+                value={watch("rating")?.toString() ?? "none"}
+                onValueChange={(v) => setValue("rating", v === "none" ? null : parseInt(v))}
+              >
                 <SelectTrigger className="font-mono bg-background border-border">
                   <SelectValue placeholder="Rate this trade..." />
                 </SelectTrigger>
                 <SelectContent className="font-mono bg-card border-border">
+                  <SelectItem value="none">No rating</SelectItem>
                   <SelectItem value="1">1 — Poor</SelectItem>
                   <SelectItem value="2">2 — Below Average</SelectItem>
                   <SelectItem value="3">3 — Average</SelectItem>

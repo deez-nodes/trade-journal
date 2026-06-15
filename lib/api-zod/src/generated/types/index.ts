@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from "./createStrategyBody";
 export * from "./createTradeBody";
 export * from "./createTradeBodyDirection";
 export * from "./equityPoint";
@@ -14,9 +15,11 @@ export * from "./healthStatus";
 export * from "./listTradesOutcome";
 export * from "./listTradesParams";
 export * from "./statsSummary";
+export * from "./strategy";
 export * from "./symbolStats";
 export * from "./trade";
 export * from "./tradeDirection";
 export * from "./tradeOutcome";
+export * from "./updateStrategyBody";
 export * from "./updateTradeBody";
 export * from "./updateTradeBodyDirection";
