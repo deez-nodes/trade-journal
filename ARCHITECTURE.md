@@ -1,4 +1,4 @@
-# Workspace
+# Architecture
 
 ## Overview
 
@@ -33,6 +33,11 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - **Conventions**: validate requests and responses with `@workspace/api-zod` schemas; trade row serialization lives in `src/lib/trade-serializer.ts`; errors leave as JSON via the handlers in `app.ts`
 - **Known gap**: no authentication yet — the API is public
 
+### Mockup Sandbox / Canvas (`artifacts/mockup-sandbox`)
+- **Type**: React + Vite component preview server (design tooling)
+- **Base path**: `/__mockup`
+- **Purpose**: Local preview/sandbox environment for building and inspecting UI components in isolation
+
 ## Key Commands
 
 - `pnpm run typecheck` — full typecheck across all packages
@@ -41,4 +46,14 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
 - `pnpm --filter @workspace/api-server run dev` — run API server locally
 
-See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details.
+## Workspace Structure
+
+Packages are organized under:
+
+- `artifacts/*` — deployable apps (web frontends, API server, design sandbox)
+- `lib/*` and `lib/integrations/*` — shared libraries (`@workspace/api-spec`, `@workspace/api-zod`, `@workspace/api-client-react`, `@workspace/db`)
+- `scripts` — workspace tooling scripts
+
+TypeScript uses project references via `tsconfig.base.json` / `tsconfig.json`,
+and `pnpm run typecheck` builds all referenced projects plus per-artifact
+typechecks. See `DEPLOY.md` for how each app is run and deployed.
