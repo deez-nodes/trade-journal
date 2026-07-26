@@ -16,6 +16,8 @@ Every task's requirements implicitly include this section.
 - **Every import from `@workspace/db/schema` MUST be `import type`.** Type-only imports are erased under `isolatedModules`, which keeps the domain runtime-free of Drizzle and keeps vitest from having to resolve the db package at runtime.
 - **All new files live under `artifacts/api-server/src/domain/`.** Tests are colocated as `*.test.ts` beside the file they test.
 - **`Tristate` is exactly `"MET" | "UNMET" | "UNKNOWN"`.** Indicator warm-up produces `UNKNOWN`; that is not a failed requirement. (DESIGN-001 §4)
+- **`FaceValue` is `number | boolean | string | null`.** `string` carries categorical reads (Wyckoff phase, volume-profile shape, market regime); `null` means no value yet — either a study warming up or a `manual` card the user has not attested. `null` always yields `UNKNOWN` and never reaches the rule engine.
+- **How a `manual` card's value is obtained is NOT this plan's problem.** `IndicatorPort` is the single "what does this card read right now" seam; an adapter in the eval layer decides whether that means computing from bars or reading a user attestation. Do not add an attestation port, table, or branch to the domain layer.
 - **The seven presented labels are exactly:** `Priming`, `Playable`, `Set`, `Live`, `Threatened`, `Negated`, `Resolved`. No others. (DESIGN-001 §2)
 - **The three axes never collapse into one enum:** `lifecycle` (stored), `readiness` (computed), `threat` (computed). `StateProjector` is the only place the seven labels appear.
 - **Counters are legal at BOTH card scope and hand scope** (`counters.card_id` XOR `counters.hand_id`) — user-approved 2026-07-26, ADR finding B.
@@ -276,8 +278,12 @@ export type PresentedState =
   | "Negated"
   | "Resolved";
 
-/** A card's computed value for one bar. null means the study has not warmed up yet. */
-export type FaceValue = number | boolean | null;
+/**
+ * A card's value for one bar. null means no value yet — a study still warming up,
+ * or a `manual` card the user has not attested. `string` carries categorical reads
+ * such as a Wyckoff phase or a volume-profile shape.
+ */
+export type FaceValue = number | boolean | string | null;
 
 /** Indicator math. Implemented in the eval layer by a trading-signals adapter. */
 export interface IndicatorPort {

@@ -281,6 +281,25 @@ shader code, not domain data. Neither is a design source for the backend.
 11. **Unknown references:** "§4.2" (counter bands) and "Review question queued for B4" point at documents
     not supplied.
 
+### Second-batch decisions — ANSWERED by the user 2026-07-26
+
+1. **Categorical face values: adopted.** `ValueType` gains `categorical`; the domain's `FaceValue`
+   becomes `number | boolean | string | null`. Landed before Task 2 so nothing needs retrofitting.
+2. **Manual checks: allowed.** User: *"I'm open to checkboxes for manual check of certain things. This
+   app should be flexible regardless."* This relaxes the standing *"requirements are computed, not
+   hand-ticked"* decision — deliberately, and only here. `CardCategory` gains `manual`.
+   **Deferred on purpose:** how a manual card's value is actually supplied. `IndicatorPort` stays the
+   single "what does this card read now" seam, and an eval-layer adapter decides whether that means
+   computing from bars or reading an attestation. That adapter will need hand/node context, which
+   `IndicatorPort.value(card, params, window)` does not currently carry — **resolve this in the eval plan**,
+   not the domain plan. No attestation table exists yet.
+3. **Counter weights: BLOCKED, awaiting §4.2.** The user asked me to find it first. I searched
+   `C:\0_inbox`, `C:\1_workbench`, and all of `Documents\GitHub`: the only occurrence of
+   "single flag fatal alone" anywhere is the TRACE string inside `seven-segment-state-machine.html`
+   itself. (`trade-slayer/CLAUDE.md` matched "4.2" only as a Tailwind version.) **§4.2 is not on this
+   machine.** Until it is supplied, `counters` keeps `severity` with no `weight` column and the domain
+   keeps `threat = firing.length > 0`. Both are known-wrong against the trace — see gap 1 above.
+
 ### Product constraints now on record (frontend, not this plan)
 
 Palette green `#00d4a0` / red `#ff4560` / yellow `#f0b040` / blue `#4090ff` / orange `#ff7040`;
