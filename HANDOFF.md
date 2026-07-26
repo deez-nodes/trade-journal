@@ -1,0 +1,185 @@
+# HANDOFF — card rules framework backend
+
+**Branch:** `deez-nodes/card-rules-framework-backend-a22bfa`
+**Worktree:** `C:\Users\mintz\Documents\GitHub\trade-journal\.claude\worktrees\card-rules-framework-backend-a22bfa`
+**Last updated:** 2026-07-26
+
+> Moved here from the `card-rules-framework-design-45554e` worktree. `HANDOFF.md`,
+> `DESIGN-001-card-rules-backend.md`, and `lib/db/src/schema/types.ts` were copied across;
+> the originals are still untracked over there and can be deleted.
+
+---
+
+## State on disk — verified, not assumed
+
+| file | state |
+|---|---|
+| `DESIGN-001-card-rules-backend.md` | **complete**, 9 sections, ER + class + state diagrams |
+| `lib/db/src/schema/types.ts` | **written** — shared unions, `CardParams`, `JsonLogicRule` |
+| `lib/db/src/schema/decks.ts` | **written** — `decksTable` |
+| `lib/db/src/schema/cards.ts` | **written** — `cardsTable`, `countersTable` |
+| `lib/db/src/schema/combos.ts` | **written** — `combosTable`, `comboMembersTable` |
+| `lib/db/src/schema/hands.ts` | **written** — `handsTable`, `handNodesTable`, `handEventsTable`, `handSnapshotsTable` |
+| `lib/db/src/schema/bars.ts` | **written** — `barsTable`, composite PK |
+| `lib/db/src/schema/index.ts` | **updated** — re-exports all six new modules |
+| `node_modules` | **installed** — `pnpm install` at worktree root |
+
+All six schema files confirmed present via `ls lib/db/src/schema/`. Nothing committed yet on this branch.
+
+### Typecheck — green
+
+| command | exit |
+|---|---|
+| `pnpm install` | **0** |
+| `pnpm run typecheck` | **0** — `tsc --build` + all 4 of `api-server`, `mockup-sandbox`, `trading-journal`, `scripts` |
+| `tsc --build --force` (direct, all project refs) | **0** |
+
+`pnpm-workspace.yaml` gained an `allowBuilds: { esbuild: true }` stanza — approved by the user this
+session. Before it, plain `pnpm run typecheck` exited 1 *before any TypeScript ran*: pnpm 11.15.1
+re-verifies deps before running a script, and that nested `pnpm install` failed with
+`ERR_PNPM_IGNORED_BUILDS: esbuild@0.27.3`. Pre-existing, unrelated to the schema work.
+
+esbuild's postinstall now runs; on this machine it could not find `@esbuild/win32-x64` on disk and
+installed it via npm as a fallback. It reported `Done` and the install exits 0.
+
+---
+
+## Decisions already made — do not re-litigate
+
+1. **Reference architecture is TradingView / Pine Script.** A card is a study, a requirement is a condition on it,
+   a combo is confluence, Playable is the buy arrow, signal fires once per bar close.
+2. **Trello/Todoist framing was explicitly rejected by the user.** Do not reintroduce it. Nothing in the schema
+   ever depended on it.
+3. **Requirements are computed, not hand-ticked.** No checkbox model.
+4. **Three orthogonal axes**, projected to the ADR's seven labels by `StateProjector`:
+   `lifecycle` (stored) · `readiness` (computed roll-up) · `threat` (computed counters).
+   Driven by ADR rule 5 — a hand can be Playable and Threatened at once, so one enum cannot hold it.
+5. **Split line:** the tree is countable structure (rows, must report `1/2` and drill down per rule 3); the leaf is
+   an opaque predicate (one JSONLogic document).
+6. **No `indicator_values` table** — studies recompute from `bars` on demand.
+7. **`bars` is stored** so rule 8 re-testing is reproducible.
+
+### Libraries — verified against npm 2026-07-26
+
+| purpose | package | version |
+|---|---|---|
+| indicator math | `trading-signals` | 8.0.0 (published 2026-07-24, TS-native) |
+| boolean expressions | `json-logic-js` + `@types/json-logic-js` | 2.0.5 / 2.0.8 |
+| market data | `ccxt` 4.5.68 **or** `yahoo-finance2` 4.0.0 | open decision |
+
+Rejected: `technicalindicators` — last published 2023-07-12.
+
+---
+
+## Next steps, in order
+
+Schema layer (steps 1–7 of the original list) is **done** and typechecks. What is left:
+
+1. Commit the schema layer — nothing on this branch is committed yet.
+2. Migration SQL. `drizzle-kit generate` has **not** been run; no migration exists. Three things in
+   §3 cannot come from the schema file and must be hand-written into it:
+   - `REVOKE UPDATE, DELETE ON hand_snapshots` (or a `BEFORE UPDATE` trigger) — rule 8.
+   - chain-cycle check — recursive CTE in `ChainResolver`, not SQL.
+   - `threshold ≤ child count` — `CompletionRule.validate()`, not SQL.
+3. Domain layer, then eval layer, then routes — file plan is §9 of the design doc.
+
+Column lists, constraints, and indexes are all in **§3 of `DESIGN-001-card-rules-backend.md`** — work from that,
+it is the spec.
+
+### Judgment calls made while writing the schema — not in the spec, worth a look
+
+- `combo_members.default_requirement` is `NOT NULL`. §3 does not state nullability; `{}` covers "no printed line".
+- `cards.indicator` is nullable — macro and price cards have no `trading-signals` class.
+- `cards.printed_params` is `NOT NULL DEFAULT '{}'`.
+- `hands` got the same `(completion_rule = 'M_OF_N') = (threshold IS NOT NULL)` check that §3's constraint
+  table lists only for `combos` and `hand_nodes`. §3's prose says the hand *is* the outermost combo, so the
+  invariant follows — but it is an addition to the table.
+- `hand_nodes` discriminant check treats `combo_id` and `label` as optional on `COMBO` nodes, per the §3 note
+  that a null `combo_id` means an ad-hoc group.
+- `counters` and `combo_members` have no `created_at`/`updated_at` — §3 does not give them any, so their
+  insert schemas omit only `id`, departing from the `omit({ id, createdAt, updatedAt })` house pattern.
+- FK delete actions are not in §3 at all. Used: `cascade` from a deck/hand down to its own rows,
+  `restrict` where a definition is referenced (`combo_members.card_id`, `hand_nodes.card_id`,
+  `hand_nodes.prerequisite_hand_id`), `set null` for `hands.trade_id` and `hand_nodes.combo_id`.
+
+---
+
+## Gotchas
+
+- **`node_modules` is installed now.** If starting a fresh worktree again, `pnpm install` at the root first.
+- **`cards.ts` and `hands.ts` import each other** — `counters.hand_id` needs `hands`, `hand_nodes.card_id` needs
+  `cards`. The cycle is safe *only* with the column-level lazy form, annotated to break TS's inference cycle:
+  ```ts
+  handId: integer("hand_id").references((): AnyPgColumn => handsTable.id)
+  ```
+  Verified in `drizzle-orm@0.45.1`: `buildForeignKeys` wraps the callback and does not invoke it at `pgTable()`
+  time. The third-arg `foreignKey({ foreignColumns: [otherTable.id] })` form **is** eager and will break on a
+  circular import — use it only for same-table references, as `hand_nodes` does.
+- **Do NOT run `drizzle-kit push`** (`pnpm --filter @workspace/db run push`). It mutates a live database. Human
+  go-ahead required, and `DATABASE_URL` must be confirmed to point somewhere safe first.
+- **drizzle-orm is `^0.45.1`** — the third `pgTable` argument returns an **array** of constraints, not an object.
+- **Self-referencing composite FK on `hand_nodes`** is the one fiddly bit. It keeps a node's parent inside its own
+  hand:
+  ```ts
+  (t) => [
+    unique("hand_nodes_hand_id_id_key").on(t.handId, t.id),
+    foreignKey({
+      columns: [t.handId, t.parentId],
+      foreignColumns: [t.handId, t.id],
+      name: "hand_nodes_parent_fk",
+    }).onDelete("cascade"),
+  ]
+  ```
+- **Match existing file style** in `trades.ts` / `strategies.ts`: `pgTable` + `createInsertSchema(...).omit({ id,
+  createdAt, updatedAt })` + `InsertX` / `X` type exports. Import `z` from `"zod/v4"` (zod is `^3.25.76`, the v4
+  subpath release).
+- **Comments stay sparse** — match the density of the existing schema files.
+- **`pnpm run <script>` re-runs `pnpm install` first** (pnpm 11 deps-status check) and inherits none of the
+  `--config.*` flags you pass to the outer command. To typecheck without touching `pnpm-workspace.yaml`, call the
+  compiler directly: `node node_modules/typescript/bin/tsc --build`, plus `tsc -p tsconfig.json --noEmit` in each
+  of `artifacts/*` and `scripts`. That is exactly what the `typecheck` script expands to.
+
+---
+
+## Open questions — ANSWERED by the user 2026-07-26
+
+All four resolved. Every answer confirms what the schema already modelled, so **no schema changes follow**.
+
+1. **Market data source: `ccxt` 4.5.68.** Crypto-first, matches the sibling `coinbase-tradeslayer` repo.
+   Sits behind `MarketDataPort`, so it stays reversible.
+2. **ADR finding A: threat becomes a badge**, not a row in the ADR states table. User-facing vocabulary is
+   unchanged; §2's three-axis split stands as built. *ADR-001 still needs this edit — not yet applied.*
+3. **ADR finding B: counters allowed at BOTH card and hand scope.** `counters.hand_id` is approved — the
+   nullable column and its `num_nonnulls(card_id, hand_id) = 1` check stay as written. *ADR-001 amendment
+   still outstanding.*
+4. **ADR finding C: `Negated → Resolved` is legal.** `RESOLVED` is the single terminal state; `hands.resolution`
+   carries the reason.
+
+> Raised and not resolved: the product targets the **ICT trading community**, which skews forex/futures.
+> Neither `ccxt` (crypto) nor `yahoo-finance2` (equities) covers that well. `ccxt` was chosen anyway and the
+> port keeps it swappable, but the asset-class gap is real and unaddressed.
+
+---
+
+## Superseded — the original loop prompt
+
+The Ralph loop that produced the schema layer is cancelled. Execution continues under
+`superpowers:subagent-driven-development` against a written plan. Kept for provenance only:
+
+```
+Continue the card rules framework backend in this worktree. Read HANDOFF.md first, then
+DESIGN-001-card-rules-backend.md §3 for the schema spec.
+
+Work the "Next steps" list in order, one file per iteration. After each file, re-read
+HANDOFF.md's Gotchas before writing. Update the "State on disk" table in HANDOFF.md as
+each file lands.
+
+Hard rules:
+- Never run drizzle-kit push or any command that mutates a database.
+- Do not answer the four Open Questions yourself — leave them and keep going.
+- Do not reintroduce Trello/Todoist framing; it was explicitly rejected.
+- Verify a file exists on disk before recording it as done.
+
+Stop and report when index.ts is updated and pnpm run typecheck passes (run pnpm install
+first — this worktree has no node_modules).
+```
