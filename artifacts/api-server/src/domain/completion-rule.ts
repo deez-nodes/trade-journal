@@ -33,7 +33,7 @@ export function mOfN(threshold: number): CompletionRule {
   };
 }
 
-/** Mirrors the `(completion_rule = 'M_OF_N') = (threshold IS NOT NULL)` check on combos and hand_nodes. */
+/** Mirrors the `(completion_rule = 'M_OF_N') = (threshold IS NOT NULL)` check on combos, hand_nodes, and hands. */
 export function completionRuleFor(kind: CompletionRuleKind, threshold: number | null): CompletionRule {
   if (kind === "M_OF_N") {
     if (threshold === null) throw new Error("M_OF_N requires a threshold");

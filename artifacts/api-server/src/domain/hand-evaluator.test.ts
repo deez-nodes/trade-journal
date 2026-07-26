@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { evaluateHand } from "./hand-evaluator";
 import type { HandModel } from "./hand-evaluator";
-import type { CardPlayNodeModel } from "./hand-node";
+import type { CardPlayNodeModel, ComboNodeModel } from "./hand-node";
 import { allOf, mOfN } from "./completion-rule";
 import type { EvalContext, FaceValue, Tristate } from "./types";
 import type { Bar, Card, Counter } from "@workspace/db/schema";
@@ -34,11 +34,11 @@ function cardOf(id: number): Card {
   };
 }
 
-function counterOf(id: number, cardId: number | null): Counter {
+function counterOf(id: number, cardId: number | null, handId: number | null = cardId === null ? 1 : null): Counter {
   return {
     id,
     cardId,
-    handId: cardId === null ? 1 : null,
+    handId,
     name: `counter-${id}`,
     expression: { counterId: id },
     severity: "warn",
@@ -177,5 +177,37 @@ describe("evaluateHand", () => {
     const state = evaluateHand(handOf({ lifecycle: "NEGATED" }), ctxOf({ 10: 1, 11: 2 }, {}));
     expect(state.lifecycle).toBe("NEGATED");
     expect(state.presented).toBe("Negated");
+  });
+
+  it("ignores a hand-scoped counter that belongs to a different hand", () => {
+    // handOf() builds hand id 1; this counter is scoped to hand 999.
+    const hand = handOf({ counters: [counterOf(9, null, 999)] });
+    const state = evaluateHand(
+      hand,
+      ctxOf({ 10: 1, 11: 2 }, { "card:10": "MET", "card:11": "MET", "counter:9": "MET" }),
+    );
+    expect(state.threat).toBe("CLEAR");
+    expect(state.firing).toEqual([]);
+  });
+
+  it("recurses into a nested COMBO to collect cards and attach a firing counter", () => {
+    const nested: ComboNodeModel = {
+      kind: "COMBO",
+      id: 5,
+      position: 2,
+      label: null,
+      comboId: null,
+      rule: allOf(),
+      children: [play(3, 20)],
+    };
+    const hand = handOf({ roots: [play(1, 10), nested], counters: [counterOf(7, 20)] });
+    const state = evaluateHand(
+      hand,
+      ctxOf({ 10: 1, 20: 1 }, { "card:10": "MET", "card:20": "MET", "counter:7": "MET" }),
+    );
+    expect(state.threat).toBe("THREATENED");
+    const comboResult = state.root.children.find((n) => n.nodeId === 5);
+    const nestedCardResult = comboResult?.children.find((n) => n.nodeId === 3);
+    expect(nestedCardResult?.firing.map((c) => c.id)).toEqual([7]);
   });
 });

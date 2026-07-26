@@ -18,6 +18,11 @@ export function evaluateCounters(
     }
     const card = cardsById.get(counter.cardId);
     if (card === undefined) continue;
+    // Open question, undecided and currently unobservable (no indicator adapter exists yet):
+    // this reads the card's printedParams, not the playing node's paramsOverride, so a hand
+    // that overrides RSI(14) to RSI(21) has its requirement checked on 21 but its counter on
+    // 14. Matches ADR-001's framing of counters as the card's own warning factors — flagged
+    // for the eval-layer plan rather than resolved here.
     const value = ctx.indicators.value(card, card.printedParams, ctx.window);
     if (value === null) continue;
     if (ctx.rules.apply(counter.expression, requirementData(value, ctx)) === "MET") {

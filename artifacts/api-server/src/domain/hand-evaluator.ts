@@ -31,7 +31,10 @@ export function evaluateHand(hand: HandModel, ctx: EvalContext): HandState {
   const nodesByCard = new Map<number, number[]>();
   collectCards(hand.roots, cardsById, nodesByCard);
 
-  const firing = evaluateCounters(hand.counters, ctx, cardsById);
+  // A hand-scoped counter belongs to exactly one hand; drop any that belong to another
+  // before the counter pass, or its firing would corrupt this hand's threat.
+  const scopedCounters = hand.counters.filter((c) => c.cardId !== null || c.handId === hand.id);
+  const firing = evaluateCounters(scopedCounters, ctx, cardsById);
   attachFiring(root, firingByNode(firing, nodesByCard));
 
   const threat: Threat = firing.length > 0 ? "THREATENED" : "CLEAR";
