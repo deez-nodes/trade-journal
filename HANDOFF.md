@@ -177,6 +177,22 @@ Finding A is confirmed as a real contradiction in the ADR's own text: the states
 "Threatened — Live, but counters are firing" while rule 5 says a hand can be Playable and Threatened
 at once. The approved badge answer resolves it.
 
+### Reconciliation decisions — ANSWERED by the user 2026-07-26
+
+All three resolved, and **none of them changes the schema or the domain plan**.
+
+1. **Canonical role chain: ADR-001's `CONTEXT / CONFIRM / ENTRY / MANAGE / LOG`.**
+   Closes `TRADESLAYER-CLAUDE.md` open item 2. `concept.md`'s `TRIGGER → FILTER → CONFIRM → ENTRY → EXIT`
+   is superseded — but it was sourced from `strategy-cards.html`, so **expect the 14-card corpus to be
+   authored against the dead chain** and to need remapping at migration time.
+2. **Role is structure, not a column.** A role is a grouping *within* a hand, so a hand carries one root
+   `COMBO` node per role and `hand_nodes.label` holds the role name. No new column on `cards` or
+   `hand_nodes`. Convention for the routes plan: create the five root combos in chain order using
+   `position` 1–5.
+3. **Economy layer stays deferred.** `LifecycleMachine` ships with the readiness guard only. Cost and
+   Life Points need session and budget tables that do not exist; that is its own design pass and its own
+   plan. `TRADESLAYER-CLAUDE.md` open item 3 stays open, deliberately.
+
 ### Gaps the ADR and concept expose that DESIGN-001 does not model
 
 1. **Role chain — unresolved conflict, carried from `TRADESLAYER-CLAUDE.md` open item 2.**
@@ -197,6 +213,73 @@ at once. The approved badge answer resolves it.
    `artifacts/trading-journal` here is React + shadcn/ui. Frontend only — does not touch this backend.
 5. ADR "Revisit" item — whether `SET` and `LIVE` collapse for users who never rest orders. DESIGN-001 §7
    costs this at a `StateProjector` lookup change plus one lifecycle edge, no schema change.
+
+---
+
+## Second batch, 2026-07-26 — `Architecture_SystemDesign.md`, `preTradeChecklist.md`, three HTML artifacts
+
+`seven-segment-state-machine.html` (17:02, the newest artifact of the batch) is the highest-value one.
+Its `CARD_STATES` array reproduces the ADR's seven states verbatim and tags `Set` and `Resolved` with
+"snapshot taken (Rule 8)" — independent confirmation that `LifecycleMachine` signalling a snapshot on
+exactly those two transitions is right.
+
+`tradeslayer-depth-3d.html` is a liquidity depth-surface view (frontend only).
+`tradeslayer-prototype.html` is 662 KB of which nearly all is inlined three.js — its 85 "weight" hits are
+shader code, not domain data. Neither is a design source for the backend.
+
+### Confirmed, no change needed
+
+- **The `force` + reason override on `UNARMED → SET` is correct.** `TILT_STATES` says overrides become
+  "trackable, **not blocked**", and `Locked` is "a full-screen interrupt, **not an automatic lockout** —
+  manual trigger only". `Architecture_SystemDesign.md`'s "warnings or hard stops" resolves to the warning
+  path. DESIGN-001 §5's reasoning holds.
+- **Explicit, deterministic state machines** over probabilistic output — `Architecture_SystemDesign.md` §3
+  states this directly; the `LEGAL` transition table is exactly that.
+- **Decomposition to atomic numericals** before composing higher-order signals — the card/combo split
+  already encodes it (ADR rule 1).
+
+### New gaps — these are real and some are load-bearing
+
+1. **Counters carry integer weights and threat is a banded sum — not a boolean.** The `TRACE` log reads
+   `"Counter fired: momentum divergence weight 2 → Σ=2, band = Threatened"` and
+   `"weight-3 flag, Σ≥3 — single flag fatal alone (§4.2)"`.
+   The schema has `counters.severity` (`info|warn|critical`) and **no weight column**; the domain derives
+   `threat = firing.length > 0`. Both are wrong against this. Needs a `counters.weight` integer and a
+   band function over Σ. **The referenced "§4.2" spec is not in anything supplied** — the band thresholds
+   are unknown beyond "Σ≥3 is fatal alone".
+2. **Face values can be categorical.** The checklists need Wyckoff phase
+   (Accumulation/Markup/Distribution/Markdown), Volume Profile shape (P/b/D), and Market Regime
+   (Trending/Ranging/Volatile). `cards.value_type` allows only `numeric|boolean` and the domain's
+   `FaceValue` is `number | boolean | null`.
+3. **Much of the real checklist corpus is not computable.** "Gut Feeling check for AI Tagging",
+   "How much am I willing to lose? $___", "Technical reasons for Stop Loss: ___", "Check News/Macro
+   events" are user-attested, not derived from bars. This collides head-on with the standing decision
+   *"Requirements are computed, not hand-ticked. No checkbox model."* — and the Master Pre-Trade Checklist
+   is precisely the "Pre-Execution Gatekeeping" that `Architecture_SystemDesign.md` §3 mandates.
+4. **A third ordering taxonomy.** `Architecture_SystemDesign.md` §2 mandates strict flow through
+   Layer 0 Gate → 1 Context → 2 Signal → 3 Confirmation → 4 Risk & Sizing → 5/6 Sentiment & Patterns.
+   This overlaps the ADR role chain at Context and Confirmation but is a different axis (signal
+   composition priority, not trade workflow). Nothing models it.
+5. **Source attribution is mandatory and unmodelled.** §1: every mathematical model must record who
+   introduced it, why it exists, and what market constraint it measures. `cards` has only `description`.
+6. **`trading-signals` may not cover the required math.** §1 demands peer-reviewed order-flow foundations
+   — Hasbrouck OFI, Cartea–Jaimungal–Penalva Poisson intensity, López de Prado fractional differencing.
+   `trading-signals` is classic TA (RSI, EMA, ATR). **This is a live risk to the eval-layer plan**, which
+   was going to wrap it.
+7. **Triple Barrier labelling** (§3, path-dependent) versus `trades.outcome` as free text
+   `win|loss|breakeven|open`.
+8. **Tilt state machine** — `Normal` 0–30 / `Caution` 31–60 / `Tilt` 61+ / `Locked` (manual only).
+   A second, orthogonal state machine. Belongs with the deferred economy/session layer.
+9. **Palette drift.** `seven-segment-state-machine.html` uses acid `#e8ff47` plus green `#00e5a0`,
+   yellow `#f5a623`, red `#ef4444`, blue `#3b82f6`. `TRADESLAYER-CLAUDE.md` specifies green `#00d4a0`,
+   red `#ff4560`, yellow `#f0b040`, blue `#4090ff`, orange `#ff7040`. Different palettes; the CLAUDE.md
+   one is declared authoritative there.
+10. **`preTradeChecklist.md` is a raw export, not a spec.** Each checklist repeats 2–3× and it carries
+    non-trade content (an anime watchlist, a stock-plays list). Deduplicated it is **8 checklists**:
+    Master Pre-Trade, Wyckoff, Mean Reversion, VWAP, Volume Profile, FVG, Bollinger Bands, Regime.
+    Some lines are struck through — presumably retired. Needs curation before it seeds a deck.
+11. **Unknown references:** "§4.2" (counter bands) and "Review question queued for B4" point at documents
+    not supplied.
 
 ### Product constraints now on record (frontend, not this plan)
 
