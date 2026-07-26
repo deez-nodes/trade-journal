@@ -37,7 +37,7 @@ const LEGAL: Record<Lifecycle, readonly Lifecycle[]> = {
 };
 
 export function canTransition(from: Lifecycle, to: Lifecycle, guard: LifecycleGuardInput): boolean {
-  if (!LEGAL[from].includes(to)) return false;
+  if (!LEGAL[from]?.includes(to)) return false;
   if (to === "SET" && guard.readiness !== "PLAYABLE" && guard.force !== true) return false;
   if (to === "LIVE" && guard.tradeId === null) return false;
   if (to === "RESOLVED" && guard.resolution === null) return false;

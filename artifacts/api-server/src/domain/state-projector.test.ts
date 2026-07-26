@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { project } from "./state-projector";
+import type { Lifecycle } from "@workspace/db/schema";
 
 describe("project", () => {
   it("shows Priming and Playable while UNARMED, regardless of threat", () => {
@@ -27,5 +28,9 @@ describe("project", () => {
   it("satisfies rule 5 - a hand is Playable and Threatened at once", () => {
     // The label is Playable; the threat rides alongside it as a badge.
     expect(project("UNARMED", "PLAYABLE", "THREATENED")).toBe("Playable");
+  });
+
+  it("throws loudly on a lifecycle string outside the union, instead of returning undefined", () => {
+    expect(() => project("BOGUS" as Lifecycle, "PRIMING", "CLEAR")).toThrow(/BOGUS/);
   });
 });

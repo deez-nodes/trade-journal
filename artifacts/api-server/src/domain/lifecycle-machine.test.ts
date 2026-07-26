@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { canTransition, transition } from "./lifecycle-machine";
 import type { LifecycleGuardInput } from "./lifecycle-machine";
+import type { Lifecycle } from "@workspace/db/schema";
 
 const ready: LifecycleGuardInput = {
   readiness: "PLAYABLE",
@@ -30,6 +31,15 @@ describe("canTransition", () => {
 
   it("allows NEGATED to RESOLVED - ADR finding C", () => {
     expect(canTransition("NEGATED", "RESOLVED", { ...ready, resolution: "negated" })).toBe(true);
+  });
+
+  it("allows LIVE to NEGATED but not the reverse", () => {
+    expect(canTransition("LIVE", "NEGATED", ready)).toBe(true);
+    expect(canTransition("NEGATED", "LIVE", ready)).toBe(false);
+  });
+
+  it("returns false, not a throw, for a lifecycle string outside the table", () => {
+    expect(canTransition("BOGUS" as Lifecycle, "SET", ready)).toBe(false);
   });
 
   it("allows disarming SET back to UNARMED", () => {

@@ -14,5 +14,9 @@ export function project(lifecycle: Lifecycle, readiness: Readiness, threat: Thre
       return "Negated";
     case "RESOLVED":
       return "Resolved";
+    default: {
+      const unexpected: never = lifecycle;
+      throw new Error(`project: unhandled lifecycle ${String(unexpected)}`);
+    }
   }
 }
