@@ -23,7 +23,7 @@ Every task's requirements implicitly include this section.
 - **Counters are legal at BOTH card scope and hand scope** (`counters.card_id` XOR `counters.hand_id`) — user-approved 2026-07-26, ADR finding B.
 - **`NEGATED → RESOLVED` is legal.** `RESOLVED` is the single terminal state; `hands.resolution` carries the reason — user-approved 2026-07-26, ADR finding C.
 - **Drizzle `numeric` columns deserialize as `string`, not `number`.** Every OHLCV field must go through `Number(...)` before it reaches JSONLogic.
-- **Comments stay sparse** — match the density of `lib/db/src/schema/trades.ts`.
+- **Comments stay sparse in logic files** — match the density of `lib/db/src/schema/trades.ts`. The exception is `domain/types.ts`, the vocabulary file, where a short line explaining a non-obvious semantic (why `UNKNOWN` is warm-up rather than failure, what `null` means) earns its place. Everywhere else: a comment only where the code cannot say it itself. (User decision 2026-07-26, resolving a reviewer finding against the earlier blanket rule.)
 - **Never run `drizzle-kit push`, `pnpm --filter @workspace/db run push`, or any command that mutates a database.**
 - tsconfig in force (from `tsconfig.base.json`): `isolatedModules`, `strictNullChecks`, `noImplicitAny`, `noImplicitReturns`, `noFallthroughCasesInSwitch`, `target: es2022`. Note `strict` is **not** on and `noUnusedLocals` is **false**.
 
