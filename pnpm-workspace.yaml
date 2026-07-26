@@ -57,12 +57,6 @@ catalog:
 
 autoInstallPeers: false
 
-onlyBuiltDependencies:
-  - '@swc/core'
-  - esbuild
-  - msw
-  - unrs-resolver
-
 overrides:
   # we target linux-x64 only, we can exclude all other platforms
   "esbuild>@esbuild/darwin-arm64": "-"
@@ -151,4 +145,7 @@ overrides:
 
 # esbuild's postinstall fetches its platform binary; vite builds need it.
 allowBuilds:
+  '@swc/core': true
   esbuild: true
+  msw: true
+  unrs-resolver: true
