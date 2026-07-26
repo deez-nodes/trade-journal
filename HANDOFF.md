@@ -161,6 +161,53 @@ All four resolved. Every answer confirms what the schema already modelled, so **
 
 ---
 
+## Source documents arrived 2026-07-26 — `docs/`
+
+The user supplied `ADR-001-card-rules-framework.md`, `concept.md`, and the TradeSlayer `CLAUDE.md`
+(kept as `docs/TRADESLAYER-CLAUDE.md`). DESIGN-001 cites ADR-001 throughout but was written without it
+in hand. Now checked.
+
+**All eight ADR rules are correctly reflected in the committed schema.** Rule 1 → `cards.key` + `deck_id`;
+2 → `hand_nodes.requirement`; 3 → the node tree and `NodeResult.children`; 4 → `CompletionRule`;
+5 → the separate counter pass; 6 → upward-only roll-up; 7 → `CHAIN_LINK`; 8 → `hand_snapshots` on the
+SET and RESOLVED transitions. The seven `PresentedState` labels match the ADR states table exactly.
+ADR action items 1–5 are all satisfied by the schema plus DESIGN-001 §4.
+
+Finding A is confirmed as a real contradiction in the ADR's own text: the states table says
+"Threatened — Live, but counters are firing" while rule 5 says a hand can be Playable and Threatened
+at once. The approved badge answer resolves it.
+
+### Gaps the ADR and concept expose that DESIGN-001 does not model
+
+1. **Role chain — unresolved conflict, carried from `TRADESLAYER-CLAUDE.md` open item 2.**
+   ADR-001 says existing strategy cards use `CONTEXT / CONFIRM / ENTRY / MANAGE / LOG`.
+   `concept.md` says `TRIGGER → FILTER → CONFIRM → ENTRY → EXIT` (sourced from `strategy-cards.html`).
+   **Neither is in the schema.** `cards.category` is `indicator|derivative|macro|price` — a data-type
+   taxonomy, not a role. If a card carries a role, that is a new column, and whether it sits on `cards`
+   (a property of the card) or on `hand_nodes` (a property of the play, like `requirement`) is exactly
+   the rule-2 question.
+2. **Economy / session layer — entirely unmodeled**, `TRADESLAYER-CLAUDE.md` open item 3.
+   Declaration, Cost, Life Points (a daily risk budget), Verification, Transfer, Shuffle, Graveyard exist
+   only in `concept.md` and have no defined relationship to the state machine. The obvious hook is the
+   `UNARMED → SET` transition — arming a hand is the Declaration, and Cost debits the budget — which is
+   precisely the guard `LifecycleMachine` implements. Today that guard checks only `readiness = PLAYABLE`.
+3. **The 14 order-flow strategy cards** in `card_designs` are the real deck corpus and are a better
+   migration source than `strategies` rows (§8). Not present anywhere on this machine.
+4. **Frontend stack mismatch.** `TRADESLAYER-CLAUDE.md` says the real app is **Vite + React + Mantine**;
+   `artifacts/trading-journal` here is React + shadcn/ui. Frontend only — does not touch this backend.
+5. ADR "Revisit" item — whether `SET` and `LIVE` collapse for users who never rest orders. DESIGN-001 §7
+   costs this at a `StateProjector` lookup change plus one lifecycle edge, no schema change.
+
+### Product constraints now on record (frontend, not this plan)
+
+Palette green `#00d4a0` / red `#ff4560` / yellow `#f0b040` / blue `#4090ff` / orange `#ff7040`;
+IBM Plex Mono; near-black background. **These pass CVD/contrast on dark only when used semantically** —
+never as an arbitrary categorical chart palette. Wide card spacing in the meridian is an explicit
+preference. The "alien frame" wraps existing card content rather than redesigning card interiors.
+The user vetoed persisted Cowork artifacts — commit files to the repo instead.
+
+---
+
 ## Superseded — the original loop prompt
 
 The Ralph loop that produced the schema layer is cancelled. Execution continues under
