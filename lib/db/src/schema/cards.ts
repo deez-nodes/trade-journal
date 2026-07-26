@@ -20,6 +20,8 @@ export const cardsTable = pgTable("cards", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
 }, (t) => [
   unique("cards_deck_id_key_key").on(t.deckId, t.key),
+  check("cards_category_check", sql`${t.category} IN ('indicator', 'derivative', 'macro', 'price', 'manual')`),
+  check("cards_value_type_check", sql`${t.valueType} IN ('numeric', 'boolean', 'categorical')`),
 ]);
 
 export const insertCardSchema = createInsertSchema(cardsTable).omit({
@@ -34,7 +36,7 @@ export type Card = typeof cardsTable.$inferSelect;
 export const countersTable = pgTable("counters", {
   id: serial("id").primaryKey(),
   cardId: integer("card_id").references(() => cardsTable.id, { onDelete: "cascade" }),
-  // Hand scope is proposed, not approved — ADR finding B.
+  // Hand scope, approved 2026-07-26 — ADR finding B.
   handId: integer("hand_id").references((): AnyPgColumn => handsTable.id, { onDelete: "cascade" }),
   name: text("name").notNull(),
   expression: jsonb("expression").$type<JsonLogicRule>().notNull(),
@@ -42,6 +44,7 @@ export const countersTable = pgTable("counters", {
   description: text("description"),
 }, (t) => [
   check("counters_scope_xor", sql`num_nonnulls(${t.cardId}, ${t.handId}) = 1`),
+  check("counters_severity_check", sql`${t.severity} IN ('info', 'warn', 'critical')`),
 ]);
 
 export const insertCounterSchema = createInsertSchema(countersTable).omit({

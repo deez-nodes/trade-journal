@@ -20,6 +20,7 @@ export const combosTable = pgTable("combos", {
     "combos_threshold_rule",
     sql`(${t.defaultCompletionRule} = 'M_OF_N') = (${t.defaultThreshold} IS NOT NULL)`,
   ),
+  check("combos_default_completion_rule_check", sql`${t.defaultCompletionRule} IN ('ALL_OF', 'M_OF_N')`),
 ]);
 
 export const insertComboSchema = createInsertSchema(combosTable).omit({

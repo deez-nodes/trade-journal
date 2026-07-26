@@ -62,6 +62,21 @@ export const handsTable = pgTable("hands", {
     "hands_threshold_rule",
     sql`(${t.completionRule} = 'M_OF_N') = (${t.threshold} IS NOT NULL)`,
   ),
+  check("hands_lifecycle_check", sql`${t.lifecycle} IN ('UNARMED', 'SET', 'LIVE', 'NEGATED', 'RESOLVED')`),
+  check("hands_direction_check", sql`${t.direction} IN ('long', 'short')`),
+  check(
+    "hands_resolution_check",
+    sql`${t.resolution} IS NULL OR ${t.resolution} IN ('target', 'stop', 'negated', 'manual', 'expired')`,
+  ),
+  check("hands_completion_rule_check", sql`${t.completionRule} IN ('ALL_OF', 'M_OF_N')`),
+  check(
+    "hands_cached_readiness_check",
+    sql`${t.cachedReadiness} IS NULL OR ${t.cachedReadiness} IN ('PRIMING', 'PLAYABLE')`,
+  ),
+  check(
+    "hands_cached_threat_check",
+    sql`${t.cachedThreat} IS NULL OR ${t.cachedThreat} IN ('CLEAR', 'THREATENED')`,
+  ),
   // Which hands a bar close must re-evaluate.
   index("hands_symbol_timeframe_active_idx")
     .on(t.symbol, t.timeframe)
@@ -96,7 +111,7 @@ export const handNodesTable = pgTable("hand_nodes", {
   requirement: jsonb("requirement").$type<JsonLogicRule>(), // binds at play time
   requirementText: text("requirement_text"),
   prerequisiteHandId: integer("prerequisite_hand_id").references((): AnyPgColumn => handsTable.id, { onDelete: "restrict" }),
-  requiredState: text("required_state"),
+  requiredState: text("required_state").$type<Lifecycle>(),
 }, (t) => [
   unique("hand_nodes_hand_id_id_key").on(t.handId, t.id),
   foreignKey({
@@ -107,6 +122,15 @@ export const handNodesTable = pgTable("hand_nodes", {
   check(
     "hand_nodes_threshold_rule",
     sql`(${t.completionRule} = 'M_OF_N') = (${t.threshold} IS NOT NULL)`,
+  ),
+  check("hand_nodes_node_type_check", sql`${t.nodeType} IN ('COMBO', 'CARD_PLAY', 'CHAIN_LINK')`),
+  check(
+    "hand_nodes_completion_rule_check",
+    sql`${t.completionRule} IS NULL OR ${t.completionRule} IN ('ALL_OF', 'M_OF_N')`,
+  ),
+  check(
+    "hand_nodes_required_state_check",
+    sql`${t.requiredState} IS NULL OR ${t.requiredState} IN ('UNARMED', 'SET', 'LIVE', 'NEGATED', 'RESOLVED')`,
   ),
   check(
     "hand_nodes_discriminant",
@@ -145,7 +169,17 @@ export const handEventsTable = pgTable("hand_events", {
   actor: text("actor"),
   barTs: timestamp("bar_ts", { withTimezone: true }), // which close fired it
   at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
-});
+}, (t) => [
+  check("hand_events_kind_check", sql`${t.kind} IN ('LIFECYCLE', 'SIGNAL', 'COUNTER')`),
+  check(
+    "hand_events_from_lifecycle_check",
+    sql`${t.fromLifecycle} IS NULL OR ${t.fromLifecycle} IN ('UNARMED', 'SET', 'LIVE', 'NEGATED', 'RESOLVED')`,
+  ),
+  check(
+    "hand_events_to_lifecycle_check",
+    sql`${t.toLifecycle} IS NULL OR ${t.toLifecycle} IN ('UNARMED', 'SET', 'LIVE', 'NEGATED', 'RESOLVED')`,
+  ),
+]);
 
 export const insertHandEventSchema = createInsertSchema(handEventsTable).omit({
   id: true,
@@ -163,7 +197,9 @@ export const handSnapshotsTable = pgTable("hand_snapshots", {
   payload: jsonb("payload").notNull(), // frozen tree
   barTs: timestamp("bar_ts", { withTimezone: true }),
   takenAt: timestamp("taken_at", { withTimezone: true }).notNull().defaultNow(),
-});
+}, (t) => [
+  check("hand_snapshots_kind_check", sql`${t.kind} IN ('SET', 'RESOLVED')`),
+]);
 
 export const insertHandSnapshotSchema = createInsertSchema(handSnapshotsTable).omit({
   id: true,
