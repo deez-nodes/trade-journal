@@ -29,7 +29,8 @@ from the prototype HTML. Reuse the prototype only as a visual reference.
 
 ## Environment & commands
 
-- Node v26.5.0 (no `.nvmrc`/`.node-version` pin), pnpm 11.15.1
+- Node 24 is the declared runtime (see `ARCHITECTURE.md`/`DEPLOY.md`); no `.nvmrc`/
+  `.node-version` pins it locally — this machine currently runs v26.5.0. pnpm 11.15.1
 - pnpm workspace monorepo: packages in `artifacts/*`, `lib/*`, `lib/integrations/*`,
   `scripts` (see `pnpm-workspace.yaml`)
 - Install: `pnpm install`
