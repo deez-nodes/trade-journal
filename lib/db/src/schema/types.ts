@@ -16,9 +16,11 @@ export type Resolution = "target" | "stop" | "negated" | "manual" | "expired";
 
 export type NodeType = "COMBO" | "CARD_PLAY" | "CHAIN_LINK";
 
-export type CardCategory = "indicator" | "derivative" | "macro" | "price";
+/** `manual` cards are user-attested rather than computed from bars — the pre-trade checklist. */
+export type CardCategory = "indicator" | "derivative" | "macro" | "price" | "manual";
 
-export type ValueType = "numeric" | "boolean";
+/** `categorical` covers Wyckoff phase, volume-profile shape, market regime. */
+export type ValueType = "numeric" | "boolean" | "categorical";
 
 export type Severity = "info" | "warn" | "critical";
 

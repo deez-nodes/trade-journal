@@ -3,26 +3,21 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import path from "path";
 
+// PORT and BASE_PATH are deploy-time concerns. Both default so the app runs
+// locally with a bare `pnpm dev`; an invalid explicit value is still an error.
+const DEFAULT_PORT = 21194;
+
 const rawPort = process.env.PORT;
-
-if (!rawPort) {
-  throw new Error(
-    "PORT environment variable is required but was not provided.",
-  );
-}
-
-const port = Number(rawPort);
+const port = rawPort ? Number(rawPort) : DEFAULT_PORT;
 
 if (Number.isNaN(port) || port <= 0) {
   throw new Error(`Invalid PORT value: "${rawPort}"`);
 }
 
-const basePath = process.env.BASE_PATH;
+const basePath = process.env.BASE_PATH || "/";
 
-if (!basePath) {
-  throw new Error(
-    "BASE_PATH environment variable is required but was not provided.",
-  );
+if (!basePath.startsWith("/")) {
+  throw new Error(`BASE_PATH must start with a slash, got: "${basePath}"`);
 }
 
 export default defineConfig({

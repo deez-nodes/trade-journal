@@ -1,8 +1,8 @@
 import { pgTable, text, serial, timestamp, numeric, integer } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
+import { Direction } from "./types";
 
-export type Direction = "long" | "short";
 export type Outcome = "win" | "loss" | "breakeven" | "open";
 
 export const tradesTable = pgTable("trades", {

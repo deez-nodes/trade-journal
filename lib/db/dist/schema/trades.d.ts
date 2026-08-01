@@ -1,5 +1,5 @@
 import { z } from "zod/v4";
-export type Direction = "long" | "short";
+import { Direction } from "./types";
 export type Outcome = "win" | "loss" | "breakeven" | "open";
 export declare const tradesTable: import("drizzle-orm/pg-core").PgTableWithColumns<{
     name: "trades";

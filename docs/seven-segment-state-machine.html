@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Seven-Segment State Machine — TradeSlayer (rebuilt)</title>
+<style>
+  :root{
+    --bg-0:#0a0e1a; --bg-1:#111827; --bg-2:#1a2236; --bg-3:#1e293b;
+    --border:#1e293b; --border-2:#162032;
+    --acid:#e8ff47; --acid-dim:#e8ff4722; --acid-glow:#e8ff4788;
+    --text-0:#f1f5f9; --text-1:#94a3b8; --text-2:#64748b;
+    --green:#00e5a0; --yellow:#f5a623; --red:#ef4444; --blue:#3b82f6;
+    --mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
+    --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:20px; --sp-6:24px; --sp-8:32px;
+    --r-sm:6px; --r-md:10px; --r-lg:16px; --r-pill:999px;
+  }
+  *{box-sizing:border-box;}
+  html,body{
+    margin:0; padding:0; background:var(--bg-0); color:var(--text-0);
+    font-family:var(--mono);
+    min-height:100vh;
+  }
+  .wrap{max-width:960px; margin:0 auto; padding:var(--sp-6) var(--sp-5) 80px;}
+
+  header{display:flex; justify-content:space-between; align-items:flex-start; gap:var(--sp-4); margin-bottom:var(--sp-6); flex-wrap:wrap;}
+  h1{font-size:15px; letter-spacing:.14em; text-transform:uppercase; color:var(--acid); margin:0 0 6px;}
+  .sub{font-size:12px; color:var(--text-1); max-width:560px; line-height:1.5;}
+  .rebuild-badge{
+    font-size:10px; letter-spacing:.08em; text-transform:uppercase; color:var(--text-2);
+    border:1px solid var(--border); border-radius:var(--r-pill); padding:6px 12px;
+    background:var(--bg-1); white-space:nowrap;
+  }
+  .rebuild-badge b{color:var(--yellow); font-weight:600;}
+
+  .tabs{display:flex; gap:var(--sp-2); margin-bottom:var(--sp-6); flex-wrap:wrap;}
+  .tab{
+    font-family:var(--mono); font-size:11px; letter-spacing:.08em; text-transform:uppercase;
+    color:var(--text-1); background:var(--bg-1); border:1px solid var(--border);
+    border-radius:var(--r-sm); padding:10px 16px; cursor:pointer; transition:all .15s ease;
+  }
+  .tab:hover{border-color:var(--text-2); color:var(--text-0);}
+  .tab.active{color:var(--bg-0); background:var(--acid); border-color:var(--acid); font-weight:700;}
+
+  .stage{
+    background:var(--bg-1); border:1px solid var(--border); border-radius:var(--r-lg);
+    padding:var(--sp-6); box-shadow:0 8px 24px rgba(0,0,0,.5);
+  }
+
+  .display-row{display:flex; align-items:center; gap:var(--sp-6); flex-wrap:wrap;}
+
+  /* ---- seven-segment digit ---- */
+  .digit{ --w:56px; --h:96px; --t:8px; --gap:3px; --on:var(--acid); --off:#1c2438;
+    width:var(--w); height:var(--h); position:relative; flex:none;
+  }
+  .digit .seg{ position:absolute; background:var(--off); transition:background .25s ease, box-shadow .25s ease; }
+  .digit .seg.on{ background:var(--on); box-shadow:0 0 10px var(--acid-glow), 0 0 2px var(--acid); }
+  .digit .seg-a{ top:0; left:var(--t); width:calc(var(--w) - var(--t)*2); height:var(--t);
+    clip-path:polygon(10% 0,90% 0,100% 50%,90% 100%,10% 100%,0 50%); }
+  .digit .seg-d{ bottom:0; left:var(--t); width:calc(var(--w) - var(--t)*2); height:var(--t);
+    clip-path:polygon(10% 0,90% 0,100% 50%,90% 100%,10% 100%,0 50%); }
+  .digit .seg-g{ top:calc(50% - var(--t)/2); left:var(--t); width:calc(var(--w) - var(--t)*2); height:var(--t);
+    clip-path:polygon(8% 0,92% 0,100% 50%,92% 100%,8% 100%,0 50%); }
+  .digit .seg-f{ top:var(--gap); left:0; width:var(--t); height:calc(50% - var(--gap)*1.5);
+    clip-path:polygon(0 10%,50% 0,100% 10%,100% 100%,0 100%); }
+  .digit .seg-b{ top:var(--gap); right:0; width:var(--t); height:calc(50% - var(--gap)*1.5);
+    clip-path:polygon(0 10%,50% 0,100% 10%,100% 100%,0 100%); }
+  .digit .seg-e{ bottom:var(--gap); left:0; width:var(--t); height:calc(50% - var(--gap)*1.5);
+    clip-path:polygon(0 0,100% 0,100% 90%,50% 100%,0 90%); }
+  .digit .seg-c{ bottom:var(--gap); right:0; width:var(--t); height:calc(50% - var(--gap)*1.5);
+    clip-path:polygon(0 0,100% 0,100% 90%,50% 100%,0 90%); }
+
+  .digit.small{ --w:28px; --h:48px; --t:5px; }
+  .digit.locked .seg.on{ background:var(--red); box-shadow:0 0 10px #ef444488, 0 0 2px var(--red); animation:pulse 1.1s ease-in-out infinite; }
+  @keyframes pulse{ 0%,100%{opacity:1;} 50%{opacity:.45;} }
+
+  .readout{ min-width:220px; }
+  .readout .n{ font-size:11px; color:var(--text-2); letter-spacing:.1em; text-transform:uppercase; margin-bottom:4px;}
+  .readout .name{ font-size:26px; font-weight:700; color:var(--text-0); letter-spacing:.03em; margin-bottom:8px;}
+  .readout .desc{ font-size:13px; color:var(--text-1); line-height:1.5; max-width:420px;}
+  .readout .tag{ display:inline-block; margin-top:10px; font-size:10px; letter-spacing:.08em; text-transform:uppercase;
+    padding:4px 10px; border-radius:var(--r-pill); border:1px solid var(--border); color:var(--text-1); }
+
+  .controls{ display:flex; gap:var(--sp-2); margin-top:var(--sp-6); flex-wrap:wrap; }
+  button.ctl{
+    font-family:var(--mono); font-size:11px; letter-spacing:.06em; text-transform:uppercase;
+    background:var(--bg-2); color:var(--text-0); border:1px solid var(--border);
+    border-radius:var(--r-sm); padding:10px 16px; cursor:pointer; transition:all .15s ease;
+  }
+  button.ctl:hover{ border-color:var(--acid); color:var(--acid); }
+  button.ctl:disabled{ opacity:.35; cursor:not-allowed; }
+  button.ctl.primary{ background:var(--acid); color:var(--bg-0); border-color:var(--acid); font-weight:700; }
+  button.ctl.primary:hover{ color:var(--bg-0); filter:brightness(1.08); }
+  button.ctl.danger:hover{ border-color:var(--red); color:var(--red); }
+
+  .track{ display:flex; gap:var(--sp-2); margin-top:var(--sp-6); flex-wrap:wrap; }
+  .chip{
+    display:flex; align-items:center; gap:8px; padding:8px 12px; border-radius:var(--r-md);
+    border:1px solid var(--border); background:var(--bg-2); cursor:pointer; transition:all .15s ease;
+    font-size:11px; letter-spacing:.04em; color:var(--text-1);
+  }
+  .chip:hover{ border-color:var(--text-2); color:var(--text-0); }
+  .chip.current{ border-color:var(--acid); color:var(--acid); background:var(--acid-dim); }
+  .chip .dot{ width:6px; height:6px; border-radius:50%; background:var(--text-2); }
+  .chip.current .dot{ background:var(--acid); box-shadow:0 0 6px var(--acid-glow); }
+
+  .legend{ margin-top:var(--sp-4); font-size:11px; color:var(--text-2); line-height:1.6; }
+  .legend b{ color:var(--text-1); }
+
+  .tilt-slider-row{ display:flex; align-items:center; gap:var(--sp-4); margin-top:var(--sp-6); flex-wrap:wrap; }
+  .tilt-slider-row input[type=range]{ flex:1; min-width:200px; accent-color:var(--acid); }
+  .tilt-score{ font-size:20px; font-weight:700; min-width:64px; text-align:right; }
+
+  .lockbtn{ }
+
+  .trace{ margin-top:var(--sp-2); border-top:1px solid var(--border); padding-top:var(--sp-4); }
+  .trace-row{ display:flex; gap:var(--sp-4); padding:10px 0; border-bottom:1px dashed var(--border-2); font-size:12px; align-items:baseline; }
+  .trace-row:last-child{ border-bottom:none; }
+  .trace-t{ color:var(--text-2); min-width:64px; }
+  .trace-ev{ min-width:96px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; }
+  .trace-ev.set{ color:var(--blue); }
+  .trace-ev.threatened{ color:var(--yellow); }
+  .trace-ev.negated{ color:var(--red); }
+  .trace-ev.resolved{ color:var(--green); }
+  .trace-card{ color:var(--text-1); min-width:110px; }
+  .trace-note{ color:var(--text-1); flex:1; }
+
+  .revq{ margin-top:var(--sp-6); padding:var(--sp-4); background:var(--bg-2); border:1px solid var(--border); border-radius:var(--r-md); }
+  .revq h3{ margin:0 0 8px; font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--text-1); }
+  .revq ul{ margin:0; padding-left:18px; color:var(--text-1); font-size:12px; line-height:1.7; }
+
+  footer{ margin-top:var(--sp-6); font-size:11px; color:var(--text-2); line-height:1.6; }
+  footer a{ color:var(--text-1); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <h1>Seven-Segment State Machine</h1>
+      <div class="sub">Diagnostic renderer for TradeSlayer's state machines — the seven ADR-001 card states, the four-state tilt FSM (B1), and a Session Debrief trace (B4). Acid yellow is reserved for diagnostic surfaces only (§6.1) and never appears in the trading UI.</div>
+    </div>
+    <div class="rebuild-badge">⟳ <b>rebuilt</b> — original file not found this session</div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" data-mode="card">Card States (7)</button>
+    <button class="tab" data-mode="tilt">Tilt FSM (4)</button>
+    <button class="tab" data-mode="trace">Session Trace (B4)</button>
+  </div>
+
+  <div class="stage">
+
+    <!-- CARD STATES -->
+    <div id="mode-card">
+      <div class="display-row">
+        <div class="digit" id="card-digit"></div>
+        <div class="readout">
+          <div class="n" id="card-n"></div>
+          <div class="name" id="card-name"></div>
+          <div class="desc" id="card-desc"></div>
+          <span class="tag" id="card-tag"></span>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="ctl" id="card-prev">◂ Prev</button>
+        <button class="ctl primary" id="card-next">Next ▸</button>
+        <button class="ctl" id="card-auto">▶ Auto-play</button>
+        <button class="ctl danger" id="card-reset">Reset</button>
+      </div>
+
+      <div class="track" id="card-track"></div>
+
+      <div class="legend">
+        <b>Transition graph shown here is an interpretation for visualization</b> — ADR-001 fixes the seven states and their meanings, not a specific transition graph. Priming → Playable → Set → Live is the documented happy path; Live may go to Threatened (counters firing) before Negated or Resolved, or straight to Resolved. Resolved → Priming (dashed) represents a new Hand starting fresh.
+      </div>
+    </div>
+
+    <!-- TILT FSM -->
+    <div id="mode-tilt" style="display:none;">
+      <div class="display-row">
+        <div class="digit" id="tilt-digit"></div>
+        <div class="readout">
+          <div class="n" id="tilt-n"></div>
+          <div class="name" id="tilt-name"></div>
+          <div class="desc" id="tilt-desc"></div>
+          <span class="tag" id="tilt-tag"></span>
+        </div>
+      </div>
+
+      <div class="tilt-slider-row">
+        <span style="font-size:11px; color:var(--text-2); letter-spacing:.08em; text-transform:uppercase;">Tilt score</span>
+        <input type="range" min="0" max="100" value="0" id="tilt-slider">
+        <span class="tilt-score" id="tilt-score-val">0</span>
+      </div>
+
+      <div class="controls">
+        <button class="ctl danger lockbtn" id="tilt-lock">🔒 Trigger Hard Stop (force Locked)</button>
+        <button class="ctl" id="tilt-unlock" disabled>Release lock</button>
+      </div>
+
+      <div class="track" id="tilt-track"></div>
+
+      <div class="legend">
+        <b>Score formula (§4.3):</b> consecutive_losses×12 + 20 (giving back gains) + 15 (trade_count&gt;10) + 15 (loss&gt;5% acct) + 10 (re-entry before countdown) + 8 (session&gt;4h). 0–30 Normal · 31–60 Caution · 61+ Tilt. <b>Locked</b> is not score-driven — it is set only by the Hard Stop Overlay, a full-screen interrupt, never an automatic lockout (§4.4).
+      </div>
+    </div>
+
+    <!-- SESSION TRACE -->
+    <div id="mode-trace" style="display:none;">
+      <div class="sub" style="margin-bottom:16px;">Rule 8: face values are snapshotted at <b style="color:var(--text-0)">Set</b> and at <b style="color:var(--text-0)">Resolved</b>. Snapshots are immutable — re-testing swaps the analysis, never the record. This is a representative trace, not a captured session.</div>
+      <div class="trace" id="trace-list"></div>
+      <div class="revq">
+        <h3>B4 — Session debrief review questions</h3>
+        <ul>
+          <li>Which Hand's counters fired first, and did the exit happen before or after Negated?</li>
+          <li>Was the guardrail override (if any) logged and was it the Nth override this week?</li>
+          <li>Did tilt state cross into Tilt or Locked during the session, and at what trade number?</li>
+          <li>Which Resolved snapshot most diverges from its Set snapshot, and why?</li>
+        </ul>
+      </div>
+    </div>
+
+  </div>
+
+  <footer>
+    Palette: acid <span style="color:var(--acid)">#e8ff47</span> (diagnostic-only, §6.1) · status green/yellow/red/blue (§6.2) · self-hosted monospace stack, no Google Fonts <code>@import</code> (the original's two blockers — an unused Space Grotesk import plus one live import — are intentionally not reproduced here).
+  </footer>
+
+</div>
+
+<script>
+(function(){
+  const CARD_STATES = [
+    {n:1, name:'Priming',    desc:'Some requirements met, not all. Shows e.g. 2/3 — "coming up as potential."', tag:'combo rolls up: Priming 1/2'},
+    {n:2, name:'Playable',   desc:'All requirements met. This is the possible move — the state the UI highlights.', tag:'the highlighted state'},
+    {n:3, name:'Set',        desc:'Armed. Order resting, trigger not fired.', tag:'snapshot taken (Rule 8)'},
+    {n:4, name:'Live',       desc:'In the trade. Effect ongoing.', tag:'position open'},
+    {n:5, name:'Threatened', desc:'Live, but counters are firing. Approaching invalidation, not yet invalid.', tag:'counters ≠ requirements'},
+    {n:6, name:'Negated',    desc:'Invalidated. Exit.', tag:'terminal (bad)'},
+    {n:7, name:'Resolved',   desc:'Closed and logged.', tag:'snapshot taken (Rule 8)'}
+  ];
+
+  const TILT_STATES = [
+    {n:1, name:'Normal',   desc:'Tilt score 0–30. No intervention.', tag:'green', color:'#00e5a0'},
+    {n:2, name:'Caution',  desc:'Tilt score 31–60. Guardrail visibility increases.', tag:'yellow', color:'#f5a623'},
+    {n:3, name:'Tilt',     desc:'Tilt score 61+. Overrides become trackable, not blocked.', tag:'red', color:'#ef4444'},
+    {n:4, name:'Locked',   desc:'Hard Stop Overlay engaged — a full-screen interrupt, not an automatic lockout.', tag:'manual trigger only', color:'#ef4444'}
+  ];
+
+  const TRACE = [
+    {t:'09:31:04', ev:'SET',        card:'reversal',  note:'Snapshot taken — face values locked at play time.'},
+    {t:'09:33:40', ev:'SET',        card:'pullback',  note:'Chained from reversal (Rule 7) — prerequisite hand referenced.'},
+    {t:'09:44:52', ev:'THREATENED', card:'reversal',  note:'Counter fired: momentum divergence weight 2 → Σ=2, band = Threatened.'},
+    {t:'09:47:10', ev:'RESOLVED',   card:'reversal',  note:'Closed +1.2R. Snapshot taken. Review question queued for B4.'},
+    {t:'10:02:15', ev:'THREATENED', card:'pullback',  note:'Counter fired: weight-3 flag, Σ≥3 — single flag fatal alone (§4.2).'},
+    {t:'10:03:01', ev:'NEGATED',    card:'pullback',  note:'Invalidated. Exit.'},
+    {t:'10:03:44', ev:'RESOLVED',   card:'pullback',  note:'Closed −0.6R. Snapshot taken.'}
+  ];
+
+  // ---- seven segment digit rendering ----
+  const SEG_MAP = {
+    0:'abcdef', 1:'bc', 2:'abged', 3:'abgcd', 4:'fgbc',
+    5:'afgcd', 6:'afgecd', 7:'abc', 8:'abcdefg', 9:'abcdfg'
+  };
+  function buildDigit(el, small){
+    el.innerHTML = '';
+    if(small) el.classList.add('small');
+    'abcdefg'.split('').forEach(seg=>{
+      const s = document.createElement('div');
+      s.className = 'seg seg-'+seg;
+      s.dataset.seg = seg;
+      el.appendChild(s);
+    });
+  }
+  function setDigit(el, n, locked){
+    const on = SEG_MAP[n] || '';
+    el.querySelectorAll('.seg').forEach(s=>{
+      s.classList.toggle('on', on.includes(s.dataset.seg));
+    });
+    el.classList.toggle('locked', !!locked);
+  }
+
+  // ================= CARD MODE =================
+  const cardDigitEl = document.getElementById('card-digit');
+  buildDigit(cardDigitEl, false);
+  let cardIdx = 0;
+  let cardAutoTimer = null;
+
+  function renderCard(){
+    const s = CARD_STATES[cardIdx];
+    setDigit(cardDigitEl, s.n, false);
+    document.getElementById('card-n').textContent = 'State ' + s.n + ' / 7';
+    document.getElementById('card-name').textContent = s.name;
+    document.getElementById('card-desc').textContent = s.desc;
+    document.getElementById('card-tag').textContent = s.tag;
+    document.getElementById('card-prev').disabled = cardIdx === 0;
+    renderCardTrack();
+  }
+  function renderCardTrack(){
+    const track = document.getElementById('card-track');
+    track.innerHTML = '';
+    CARD_STATES.forEach((s, i)=>{
+      const chip = document.createElement('div');
+      chip.className = 'chip' + (i===cardIdx ? ' current' : '');
+      chip.innerHTML = '<span class="dot"></span>' + s.n + '. ' + s.name;
+      chip.addEventListener('click', ()=>{ cardIdx = i; renderCard(); });
+      track.appendChild(chip);
+    });
+  }
+  document.getElementById('card-prev').addEventListener('click', ()=>{
+    if(cardIdx>0){ cardIdx--; renderCard(); }
+  });
+  document.getElementById('card-next').addEventListener('click', ()=>{
+    cardIdx = (cardIdx+1) % CARD_STATES.length; renderCard();
+  });
+  document.getElementById('card-reset').addEventListener('click', ()=>{
+    cardIdx = 0; stopCardAuto(); renderCard();
+  });
+  const cardAutoBtn = document.getElementById('card-auto');
+  function stopCardAuto(){
+    if(cardAutoTimer){ clearInterval(cardAutoTimer); cardAutoTimer = null; cardAutoBtn.textContent = '▶ Auto-play'; }
+  }
+  cardAutoBtn.addEventListener('click', ()=>{
+    if(cardAutoTimer){ stopCardAuto(); return; }
+    cardAutoBtn.textContent = '■ Stop';
+    cardAutoTimer = setInterval(()=>{
+      cardIdx = (cardIdx+1) % CARD_STATES.length; renderCard();
+    }, 1400);
+  });
+
+  // ================= TILT MODE =================
+  const tiltDigitEl = document.getElementById('tilt-digit');
+  buildDigit(tiltDigitEl, false);
+  let tiltLocked = false;
+
+  function tiltIndexForScore(score){
+    if(score <= 30) return 0;
+    if(score <= 60) return 1;
+    return 2;
+  }
+  function renderTilt(){
+    const slider = document.getElementById('tilt-slider');
+    const score = Number(slider.value);
+    document.getElementById('tilt-score-val').textContent = score;
+    document.getElementById('tilt-score-val').style.color = tiltLocked ? '#ef4444' : TILT_STATES[tiltIndexForScore(score)].color;
+
+    const idx = tiltLocked ? 3 : tiltIndexForScore(score);
+    const s = TILT_STATES[idx];
+    setDigit(tiltDigitEl, s.n, tiltLocked);
+    document.getElementById('tilt-n').textContent = 'State ' + s.n + ' / 4';
+    document.getElementById('tilt-name').textContent = s.name;
+    document.getElementById('tilt-desc').textContent = s.desc;
+    document.getElementById('tilt-tag').textContent = s.tag;
+
+    document.getElementById('tilt-lock').disabled = tiltLocked;
+    document.getElementById('tilt-unlock').disabled = !tiltLocked;
+    slider.disabled = tiltLocked;
+
+    const track = document.getElementById('tilt-track');
+    track.innerHTML = '';
+    TILT_STATES.forEach((st, i)=>{
+      const chip = document.createElement('div');
+      const isCurrent = i === idx;
+      chip.className = 'chip' + (isCurrent ? ' current' : '');
+      chip.innerHTML = '<span class="dot" style="background:'+(isCurrent? st.color : '')+'"></span>' + st.n + '. ' + st.name;
+      track.appendChild(chip);
+    });
+  }
+  document.getElementById('tilt-slider').addEventListener('input', renderTilt);
+  document.getElementById('tilt-lock').addEventListener('click', ()=>{ tiltLocked = true; renderTilt(); });
+  document.getElementById('tilt-unlock').addEventListener('click', ()=>{ tiltLocked = false; renderTilt(); });
+
+  // ================= TRACE MODE =================
+  function renderTrace(){
+    const list = document.getElementById('trace-list');
+    list.innerHTML = '';
+    TRACE.forEach(row=>{
+      const div = document.createElement('div');
+      div.className = 'trace-row';
+      div.innerHTML =
+        '<div class="trace-t">T ' + row.t + '</div>' +
+        '<div class="trace-ev ' + row.ev.toLowerCase() + '">' + row.ev + '</div>' +
+        '<div class="trace-card">' + row.card + '</div>' +
+        '<div class="trace-note">' + row.note + '</div>';
+      list.appendChild(div);
+    });
+  }
+
+  // ================= TAB SWITCHING =================
+  const tabs = document.querySelectorAll('.tab');
+  const modeEls = {
+    card: document.getElementById('mode-card'),
+    tilt: document.getElementById('mode-tilt'),
+    trace: document.getElementById('mode-trace')
+  };
+  tabs.forEach(tab=>{
+    tab.addEventListener('click', ()=>{
+      tabs.forEach(t=>t.classList.remove('active'));
+      tab.classList.add('active');
+      Object.keys(modeEls).forEach(k=>{
+        modeEls[k].style.display = (k === tab.dataset.mode) ? '' : 'none';
+      });
+      if(tab.dataset.mode !== 'card') stopCardAuto();
+    });
+  });
+
+  // init
+  renderCard();
+  renderTilt();
+  renderTrace();
+})();
+</script>
+</body>
+</html>
