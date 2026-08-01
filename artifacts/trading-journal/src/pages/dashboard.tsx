@@ -1,6 +1,6 @@
 import { useGetStatsSummary, useGetRecentTrades, useGetStatsBySymbol } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Activity, ArrowDownRight, ArrowUpRight, Target, TrendingUp, Trophy } from "lucide-react";
+import { Activity, ArrowDownRight, ArrowUpRight, Target, TrendingUp, Trophy, type LucideIcon } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Link } from "wouter";
 import { formatDate, formatMoney, formatPercent, formatProfitFactor, pnlColorClass } from "@/lib/format";
@@ -127,7 +127,7 @@ export default function Dashboard() {
   );
 }
 
-function StatCard({ title, value, icon: Icon, loading, valueColor = "text-foreground" }: { title: string, value?: string, icon: any, loading: boolean, valueColor?: string }) {
+function StatCard({ title, value, icon: Icon, loading, valueColor = "text-foreground" }: { title: string, value?: string, icon: LucideIcon, loading: boolean, valueColor?: string }) {
   return (
     <Card className="bg-card border-border shadow-none">
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">

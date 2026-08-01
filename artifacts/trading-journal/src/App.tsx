@@ -2,7 +2,6 @@ import { Switch, Route, Router as WouterRouter } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { useEffect } from "react";
 import NotFound from "@/pages/not-found";
 import { Layout } from "@/components/layout";
 
@@ -12,6 +11,7 @@ import TradeForm from "@/pages/trade-form";
 import TradeDetail from "@/pages/trade-detail";
 import Strategies from "@/pages/strategies";
 import Stats from "@/pages/stats";
+import AgentTracker from "@/pages/agent-tracker";
 
 const queryClient = new QueryClient();
 
@@ -26,6 +26,7 @@ function Router() {
         <Route path="/trades/:id/edit" component={TradeForm} />
         <Route path="/strategies" component={Strategies} />
         <Route path="/stats" component={Stats} />
+        <Route path="/agent" component={AgentTracker} />
         <Route component={NotFound} />
       </Switch>
     </Layout>
@@ -33,10 +34,6 @@ function Router() {
 }
 
 function App() {
-  useEffect(() => {
-    document.documentElement.classList.add('dark');
-  }, []);
-
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>

@@ -1,6 +1,4 @@
 import { Router, type IRouter } from "express";
-import { eq } from "drizzle-orm";
-import { db, strategiesTable } from "@workspace/db";
 import {
   CreateStrategyBody,
   ListStrategiesResponse,
@@ -10,20 +8,13 @@ import {
   UpdateStrategyResponse,
   DeleteStrategyParams,
 } from "@workspace/api-zod";
+import { strategies } from "../lib/store";
 
 const router: IRouter = Router();
 
-function toStrategyResponse(row: typeof strategiesTable.$inferSelect) {
-  return {
-    ...row,
-    createdAt: row.createdAt.toISOString(),
-    updatedAt: row.updatedAt.toISOString(),
-  };
-}
-
 router.get("/strategies", async (_req, res): Promise<void> => {
-  const rows = await db.select().from(strategiesTable).orderBy(strategiesTable.name);
-  res.json(ListStrategiesResponse.parse(rows.map(toStrategyResponse)));
+  const rows = (await strategies.all()).sort((a, b) => a.name.localeCompare(b.name));
+  res.json(ListStrategiesResponse.parse(rows));
 });
 
 router.post("/strategies", async (req, res): Promise<void> => {
@@ -34,15 +25,20 @@ router.post("/strategies", async (req, res): Promise<void> => {
   }
 
   const data = parsed.data;
-  const [strategy] = await db.insert(strategiesTable).values({
+  const now = new Date().toISOString();
+
+  const strategy = await strategies.insert((id) => ({
+    id,
     name: data.name,
     description: data.description ?? null,
     execution: data.execution ?? [],
     invalidators: data.invalidators ?? [],
     indicators: data.indicators ?? [],
-  }).returning();
+    createdAt: now,
+    updatedAt: now,
+  }));
 
-  res.status(201).json(ListStrategiesResponseItem.parse(toStrategyResponse(strategy)));
+  res.status(201).json(ListStrategiesResponseItem.parse(strategy));
 });
 
 router.patch("/strategies/:id", async (req, res): Promise<void> => {
@@ -60,31 +56,22 @@ router.patch("/strategies/:id", async (req, res): Promise<void> => {
 
   const data = parsed.data;
 
-  const [existing] = await db.select().from(strategiesTable).where(eq(strategiesTable.id, params.data.id));
-  if (!existing) {
+  const updated = await strategies.update(params.data.id, (existing) => ({
+    ...existing,
+    ...(data.name !== undefined && { name: data.name }),
+    ...(data.description !== undefined && { description: data.description }),
+    ...(data.execution !== undefined && { execution: data.execution }),
+    ...(data.invalidators !== undefined && { invalidators: data.invalidators }),
+    ...(data.indicators !== undefined && { indicators: data.indicators }),
+    updatedAt: new Date().toISOString(),
+  }));
+
+  if (!updated) {
     res.status(404).json({ error: "Strategy not found" });
     return;
   }
 
-  const updateData: Record<string, unknown> = {};
-  if (data.name !== undefined) updateData.name = data.name;
-  if (data.description !== undefined) updateData.description = data.description;
-  if (data.execution !== undefined) updateData.execution = data.execution;
-  if (data.invalidators !== undefined) updateData.invalidators = data.invalidators;
-  if (data.indicators !== undefined) updateData.indicators = data.indicators;
-
-  if (Object.keys(updateData).length === 0) {
-    res.json(UpdateStrategyResponse.parse(toStrategyResponse(existing)));
-    return;
-  }
-
-  const [updated] = await db
-    .update(strategiesTable)
-    .set(updateData)
-    .where(eq(strategiesTable.id, params.data.id))
-    .returning();
-
-  res.json(UpdateStrategyResponse.parse(toStrategyResponse(updated)));
+  res.json(UpdateStrategyResponse.parse(updated));
 });
 
 router.delete("/strategies/:id", async (req, res): Promise<void> => {
@@ -94,12 +81,8 @@ router.delete("/strategies/:id", async (req, res): Promise<void> => {
     return;
   }
 
-  const [strategy] = await db
-    .delete(strategiesTable)
-    .where(eq(strategiesTable.id, params.data.id))
-    .returning();
-
-  if (!strategy) {
+  const removed = await strategies.remove(params.data.id);
+  if (!removed) {
     res.status(404).json({ error: "Strategy not found" });
     return;
   }

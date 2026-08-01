@@ -1,6 +1,4 @@
 import { Router, type IRouter } from "express";
-import { eq, and, sql } from "drizzle-orm";
-import { db, tradesTable } from "@workspace/db";
 import {
   ListTradesQueryParams,
   CreateTradeBody,
@@ -12,7 +10,8 @@ import {
   DeleteTradeParams,
   ListTradesResponse,
 } from "@workspace/api-zod";
-import { computePnl, toTradeResponse } from "../lib/trade-serializer";
+import { trades, contractMultiplier } from "../lib/store";
+import { computePnl } from "../lib/trade-serializer";
 
 const router: IRouter = Router();
 
@@ -24,19 +23,13 @@ router.get("/trades", async (req, res): Promise<void> => {
   }
   const { symbol, outcome, limit = 50, offset = 0 } = parsed.data;
 
-  let query = db.select().from(tradesTable).$dynamic();
+  const page = (await trades.all())
+    .filter((trade) => (symbol ? trade.symbol === symbol : true))
+    .filter((trade) => (outcome ? trade.outcome === outcome : true))
+    .sort((a, b) => b.entryDate.localeCompare(a.entryDate))
+    .slice(offset, offset + limit);
 
-  const conditions = [];
-  if (symbol) conditions.push(eq(tradesTable.symbol, symbol));
-  if (outcome) conditions.push(eq(tradesTable.outcome, outcome));
-  if (conditions.length > 0) query = query.where(and(...conditions));
-
-  const trades = await query
-    .orderBy(sql`${tradesTable.entryDate} DESC`)
-    .limit(limit)
-    .offset(offset);
-
-  res.json(ListTradesResponse.parse(trades.map(toTradeResponse)));
+  res.json(ListTradesResponse.parse(page));
 });
 
 router.post("/trades", async (req, res): Promise<void> => {
@@ -51,22 +44,36 @@ router.post("/trades", async (req, res): Promise<void> => {
     data.direction,
     data.entryPrice,
     data.exitPrice,
-    data.quantity
+    data.quantity,
+    contractMultiplier(data.symbol)
   );
+  const now = new Date().toISOString();
 
-  const [trade] = await db.insert(tradesTable).values({
-    ...data,
-    entryPrice: String(data.entryPrice),
-    exitPrice: data.exitPrice != null ? String(data.exitPrice) : null,
-    quantity: String(data.quantity),
-    stopLoss: data.stopLoss != null ? String(data.stopLoss) : null,
-    takeProfit: data.takeProfit != null ? String(data.takeProfit) : null,
-    pnl: pnl != null ? String(pnl) : null,
-    pnlPercent: pnlPercent != null ? String(pnlPercent) : null,
+  const trade = await trades.insert((id) => ({
+    id,
+    symbol: data.symbol,
+    direction: data.direction,
+    entryDate: data.entryDate,
+    exitDate: data.exitDate ?? null,
+    entryPrice: data.entryPrice,
+    exitPrice: data.exitPrice ?? null,
+    quantity: data.quantity,
+    stopLoss: data.stopLoss ?? null,
+    takeProfit: data.takeProfit ?? null,
+    pnl,
+    pnlPercent,
     outcome,
-  }).returning();
+    setup: data.setup ?? null,
+    indicators: data.indicators ?? null,
+    notes: data.notes ?? null,
+    tags: data.tags ?? null,
+    imageUrl: data.imageUrl ?? null,
+    rating: data.rating ?? null,
+    createdAt: now,
+    updatedAt: now,
+  }));
 
-  res.status(201).json(GetTradeResponse.parse(toTradeResponse(trade)));
+  res.status(201).json(GetTradeResponse.parse(trade));
 });
 
 router.get("/trades/:id", async (req, res): Promise<void> => {
@@ -76,13 +83,13 @@ router.get("/trades/:id", async (req, res): Promise<void> => {
     return;
   }
 
-  const [trade] = await db.select().from(tradesTable).where(eq(tradesTable.id, params.data.id));
+  const trade = await trades.find(params.data.id);
   if (!trade) {
     res.status(404).json({ error: "Trade not found" });
     return;
   }
 
-  res.json(GetTradeResponse.parse(toTradeResponse(trade)));
+  res.json(GetTradeResponse.parse(trade));
 });
 
 router.patch("/trades/:id", async (req, res): Promise<void> => {
@@ -100,46 +107,50 @@ router.patch("/trades/:id", async (req, res): Promise<void> => {
 
   const data = parsed.data;
 
-  const [existing] = await db.select().from(tradesTable).where(eq(tradesTable.id, params.data.id));
-  if (!existing) {
+  const updated = await trades.update(params.data.id, (existing) => {
+    const symbol = data.symbol ?? existing.symbol;
+    const direction = data.direction ?? existing.direction;
+    const entryPrice = data.entryPrice ?? existing.entryPrice;
+    const exitPrice = data.exitPrice !== undefined ? data.exitPrice : existing.exitPrice;
+    const quantity = data.quantity ?? existing.quantity;
+    const { pnl, pnlPercent, outcome } = computePnl(
+      direction,
+      entryPrice,
+      exitPrice,
+      quantity,
+      contractMultiplier(symbol)
+    );
+
+    return {
+      ...existing,
+      ...(data.symbol !== undefined && { symbol: data.symbol }),
+      ...(data.entryDate !== undefined && { entryDate: data.entryDate }),
+      ...(data.exitDate !== undefined && { exitDate: data.exitDate }),
+      ...(data.stopLoss !== undefined && { stopLoss: data.stopLoss }),
+      ...(data.takeProfit !== undefined && { takeProfit: data.takeProfit }),
+      ...(data.setup !== undefined && { setup: data.setup }),
+      ...(data.indicators !== undefined && { indicators: data.indicators }),
+      ...(data.notes !== undefined && { notes: data.notes }),
+      ...(data.tags !== undefined && { tags: data.tags }),
+      ...(data.imageUrl !== undefined && { imageUrl: data.imageUrl }),
+      ...(data.rating !== undefined && { rating: data.rating }),
+      direction,
+      entryPrice,
+      exitPrice,
+      quantity,
+      pnl,
+      pnlPercent,
+      outcome,
+      updatedAt: new Date().toISOString(),
+    };
+  });
+
+  if (!updated) {
     res.status(404).json({ error: "Trade not found" });
     return;
   }
 
-  const direction = data.direction ?? existing.direction;
-  const entryPrice = data.entryPrice ?? parseFloat(existing.entryPrice as string);
-  const exitPrice = data.exitPrice !== undefined ? data.exitPrice : (existing.exitPrice != null ? parseFloat(existing.exitPrice as string) : null);
-  const quantity = data.quantity ?? parseFloat(existing.quantity as string);
-
-  const { pnl, pnlPercent, outcome } = computePnl(direction, entryPrice, exitPrice, quantity);
-
-  const updateData: Record<string, unknown> = {};
-  if (data.symbol !== undefined) updateData.symbol = data.symbol;
-  if (data.direction !== undefined) updateData.direction = data.direction;
-  if (data.entryDate !== undefined) updateData.entryDate = data.entryDate;
-  if (data.exitDate !== undefined) updateData.exitDate = data.exitDate;
-  if (data.entryPrice !== undefined) updateData.entryPrice = String(data.entryPrice);
-  if (data.exitPrice !== undefined) updateData.exitPrice = data.exitPrice != null ? String(data.exitPrice) : null;
-  if (data.quantity !== undefined) updateData.quantity = String(data.quantity);
-  if (data.stopLoss !== undefined) updateData.stopLoss = data.stopLoss != null ? String(data.stopLoss) : null;
-  if (data.takeProfit !== undefined) updateData.takeProfit = data.takeProfit != null ? String(data.takeProfit) : null;
-  if (data.setup !== undefined) updateData.setup = data.setup;
-  if (data.indicators !== undefined) updateData.indicators = data.indicators;
-  if (data.notes !== undefined) updateData.notes = data.notes;
-  if (data.tags !== undefined) updateData.tags = data.tags;
-  if (data.imageUrl !== undefined) updateData.imageUrl = data.imageUrl;
-  if (data.rating !== undefined) updateData.rating = data.rating;
-  updateData.pnl = pnl != null ? String(pnl) : null;
-  updateData.pnlPercent = pnlPercent != null ? String(pnlPercent) : null;
-  updateData.outcome = outcome;
-
-  const [updated] = await db
-    .update(tradesTable)
-    .set(updateData)
-    .where(eq(tradesTable.id, params.data.id))
-    .returning();
-
-  res.json(UpdateTradeResponse.parse(toTradeResponse(updated)));
+  res.json(UpdateTradeResponse.parse(updated));
 });
 
 router.delete("/trades/:id", async (req, res): Promise<void> => {
@@ -149,12 +160,8 @@ router.delete("/trades/:id", async (req, res): Promise<void> => {
     return;
   }
 
-  const [trade] = await db
-    .delete(tradesTable)
-    .where(eq(tradesTable.id, params.data.id))
-    .returning();
-
-  if (!trade) {
+  const removed = await trades.remove(params.data.id);
+  if (!removed) {
     res.status(404).json({ error: "Trade not found" });
     return;
   }

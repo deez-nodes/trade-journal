@@ -44,6 +44,12 @@ export default defineConfig({
     port,
     host: "0.0.0.0",
     allowedHosts: true,
+    // No backend yet: forward /api to the (future) API server so unhandled
+    // calls fail cleanly instead of falling back to index.html, which would
+    // hand HTML to the JSON clients and crash the pages.
+    proxy: {
+      "/api": { target: "http://localhost:8080", changeOrigin: true },
+    },
     fs: {
       strict: true,
       deny: ["**/.*"],

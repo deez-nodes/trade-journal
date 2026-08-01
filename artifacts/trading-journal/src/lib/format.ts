@@ -42,8 +42,11 @@ export function pnlColorClass(pnl?: number | null): string {
   return pnl > 0 ? "text-win" : "text-loss";
 }
 
+// Mirrors INFINITE_PROFIT_FACTOR in api-server/src/routes/stats.ts — keep in sync.
+const INFINITE_PROFIT_FACTOR = 999;
+
 /** The API reports profit factor as 999 when there are no losing trades. */
 export function formatProfitFactor(value?: number | null): string {
   if (value == null) return "-";
-  return value >= 999 ? "∞" : value.toFixed(2);
+  return value >= INFINITE_PROFIT_FACTOR ? "∞" : value.toFixed(2);
 }

@@ -2,10 +2,13 @@ import { pgTable, text, serial, timestamp, numeric, integer } from "drizzle-orm/
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
+export type Direction = "long" | "short";
+export type Outcome = "win" | "loss" | "breakeven" | "open";
+
 export const tradesTable = pgTable("trades", {
   id: serial("id").primaryKey(),
   symbol: text("symbol").notNull(),
-  direction: text("direction").notNull(), // long | short
+  direction: text("direction").$type<Direction>().notNull(),
   entryDate: text("entry_date").notNull(),
   exitDate: text("exit_date"),
   entryPrice: numeric("entry_price", { precision: 18, scale: 8 }).notNull(),
@@ -15,7 +18,7 @@ export const tradesTable = pgTable("trades", {
   takeProfit: numeric("take_profit", { precision: 18, scale: 8 }),
   pnl: numeric("pnl", { precision: 18, scale: 4 }),
   pnlPercent: numeric("pnl_percent", { precision: 10, scale: 4 }),
-  outcome: text("outcome"), // win | loss | breakeven | open
+  outcome: text("outcome").$type<Outcome>(),
   setup: text("setup"),
   indicators: text("indicators"),
   notes: text("notes"),

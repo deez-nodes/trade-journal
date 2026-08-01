@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useListTrades, useDeleteTrade, getListTradesQueryKey } from "@workspace/api-client-react";
+import { useListTrades, useDeleteTrade, getListTradesQueryKey, type ListTradesOutcome } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation } from "wouter";
 import { ArrowDownRight, ArrowUpRight, Plus, Search, Trash2 } from "lucide-react";
@@ -20,7 +20,7 @@ export default function Trades() {
   const { toast } = useToast();
 
   const params = {
-    ...(outcomeFilter !== "all" ? { outcome: outcomeFilter as any } : {}),
+    ...(outcomeFilter !== "all" ? { outcome: outcomeFilter as ListTradesOutcome } : {}),
     limit: 100,
   };
 

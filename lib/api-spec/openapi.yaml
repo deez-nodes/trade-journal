@@ -16,6 +16,8 @@ tags:
     description: Strategy playbook with entry checklists
   - name: stats
     description: Performance statistics
+  - name: agent
+    description: Live trading agent operations
 paths:
   /healthz:
     get:
@@ -279,6 +281,66 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/Trade"
+
+  /agent/status:
+    get:
+      operationId: getAgentStatus
+      tags: [agent]
+      summary: Get live trading agent status
+      responses:
+        "200":
+          description: Agent status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentStatus"
+
+  /agent/control:
+    post:
+      operationId: controlAgent
+      tags: [agent]
+      summary: Start, pause, or stop the live trading agent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ControlAgentBody"
+      responses:
+        "200":
+          description: Agent status updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentStatus"
+
+  /agent/logs:
+    get:
+      operationId: getAgentLogs
+      tags: [agent]
+      summary: Get live trading agent logs
+      responses:
+        "200":
+          description: Agent logs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AgentLog"
+
+  /agent/reset:
+    post:
+      operationId: resetAgentStats
+      tags: [agent]
+      summary: Reset live trading agent stats
+      responses:
+        "200":
+          description: Agent stats reset
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentStatus"
 
 components:
   schemas:
@@ -666,3 +728,103 @@ components:
         - cumPnl
         - tradeId
         - symbol
+
+    AgentStatus:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [running, paused, stopped]
+        activeStrategyId:
+          type: integer
+          nullable: true
+        balance:
+          type: number
+        initialBalance:
+          type: number
+        tradesCount:
+          type: integer
+        winCount:
+          type: integer
+        lossCount:
+          type: integer
+        simSpeed:
+          type: integer
+        currentPosition:
+          $ref: "#/components/schemas/AgentPosition"
+          nullable: true
+      required:
+        - status
+        - activeStrategyId
+        - balance
+        - initialBalance
+        - tradesCount
+        - winCount
+        - lossCount
+        - simSpeed
+
+    AgentPosition:
+      type: object
+      properties:
+        symbol:
+          type: string
+        direction:
+          type: string
+          enum: [long, short]
+        entryPrice:
+          type: number
+        entryTime:
+          type: string
+        quantity:
+          type: number
+        stopLoss:
+          type: number
+        takeProfit:
+          type: number
+        currentPrice:
+          type: number
+        unrealizedPnl:
+          type: number
+        tradeId:
+          type: integer
+      required:
+        - symbol
+        - direction
+        - entryPrice
+        - entryTime
+        - quantity
+        - stopLoss
+        - takeProfit
+        - currentPrice
+        - unrealizedPnl
+        - tradeId
+
+    AgentLog:
+      type: object
+      properties:
+        timestamp:
+          type: string
+        message:
+          type: string
+        type:
+          type: string
+          enum: [info, success, warning, error]
+      required:
+        - timestamp
+        - message
+        - type
+
+    ControlAgentBody:
+      type: object
+      properties:
+        command:
+          type: string
+          enum: [start, pause, stop]
+        strategyId:
+          type: integer
+          nullable: true
+        simSpeed:
+          type: integer
+          nullable: true
+      required:
+        - command

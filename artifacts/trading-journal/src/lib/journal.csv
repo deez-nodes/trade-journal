@@ -1,0 +1,98 @@
+Time,Text
+2026-04-07 08:17:59,Order 2923453573 successfully cancelled
+2026-03-31 08:17:58,Order 2923453573 successfully placed
+2026-03-31 08:17:58,Call to place limit order to buy 5 units of symbol CME_MINI:MES1! at price 6436.25 
+2026-03-27 05:59:18,Order 2910356800 for symbol CME_MINI:MESM2026 has been executed at price 6515.25 for 1 units
+2026-03-27 05:37:30,Order 2910356800 successfully placed
+2026-03-27 05:37:30,Modify position for symbol CME_MINI:MESM2026 with SL 6515.25
+2026-03-27 05:37:19,Order 2910356301 for symbol CME_MINI:MESM2026 has been executed at price 6526.25 for 1 units
+2026-03-27 05:37:19,Order 2910356301 successfully placed
+2026-03-27 05:37:19,Call to place limit order to buy 1 units of symbol CME_MINI:MESM2026 at price 6526.50 
+2026-03-26 16:33:05,Order 2908807800 successfully cancelled
+2026-03-26 16:32:40,Order 2908807800 successfully placed
+2026-03-26 16:32:40,Call to place limit order to buy 2 units of symbol CME_MINI:MESM2026 at price 6535.75 
+2026-03-26 15:10:45,Order 2908529905 for symbol CME_MINI:MESM2026 has been executed at price 6532.25 for 2 units
+2026-03-26 15:10:18,Order 2908529905 activated at price 6532.25
+2026-03-26 15:10:18,Order 2908529727 for symbol CME_MINI:MESM2026 has been executed at price 6534.25 for 2 units
+2026-03-26 15:10:14,Order 2908529905 successfully placed
+2026-03-26 15:10:14,Order 2908529727 modification confirmed
+2026-03-26 15:10:14,Modified order 2908529727 for symbol CME_MINI:MESM2026 with price 6534.25 for 2 units with SL 6532.25
+2026-03-26 15:10:12,Order 2908529727 successfully placed
+2026-03-26 15:10:12,Call to place limit order to buy 2 units of symbol CME_MINI:MESM2026 at price 6534.25 
+2026-03-26 15:03:25,Order 2908461132 for symbol CME_MINI:MESM2026 has been executed at price 6540.75 for 2 units
+2026-03-26 15:03:25,Order 2908461133 successfully cancelled
+2026-03-26 14:50:29,Order 2908461133 successfully placed
+2026-03-26 14:50:29,Order 2908461132 successfully placed
+2026-03-26 14:50:29,Modify position for symbol CME_MINI:MESM2026 with SL 6541.25 and TP 6571.00
+2026-03-26 14:50:17,Order 2908460305 for symbol CME_MINI:MESM2026 has been executed at price 6546.25 for 2 units
+2026-03-26 14:50:17,Order 2908460305 successfully placed
+2026-03-26 14:50:17,Call to place limit order to buy 2 units of symbol CME_MINI:MESM2026 at price 6546.75 
+2026-03-26 04:40:01,Order 2905671257 for symbol CME_MINI:MESM2026 has been executed at price 6602.00 for 2 units
+2026-03-26 04:39:59,Order 2905671257 successfully placed
+2026-03-26 04:39:59,Call to place limit order to buy 2 units of symbol CME_MINI:MESM2026 at price 6602.00 
+2026-03-25 23:42:32,Order 2904926866 for symbol CME_MINI:MESM2026 has been executed at price 6645.75 for 2 units
+2026-03-25 23:42:32,Order 2904926866 successfully placed
+2026-03-25 23:42:32,Call to place market order to sell 2 units of symbol CME_MINI:MESM2026 
+2026-03-25 23:42:20,Order 2904926437 for symbol CME_MINI:MESM2026 has been executed at price 6646.00 for 2 units
+2026-03-25 23:42:20,Order 2904926437 successfully placed
+2026-03-25 23:42:20,Call to place market order to sell 2 units of symbol CME_MINI:MESM2026 
+2026-03-25 22:28:59,Order 2904757417 for symbol CME_MINI:MESM2026 has been executed at price 6628.50 for 2 units
+2026-03-25 22:28:59,Order 2904757417 successfully placed
+2026-03-25 22:28:59,Call to place market order to buy 2 units of symbol CME_MINI:MESM2026 
+2026-03-25 22:28:40,Order 2904750752 for symbol CME_MINI:MESM2026 has been executed at price 6628.50 for 2 units
+2026-03-25 22:28:40,Order 2904751296 successfully cancelled
+2026-03-25 22:25:40,Order 2904751296 successfully placed
+2026-03-25 22:25:40,Order 2904750752 modification confirmed
+2026-03-25 22:25:40,Modify position for symbol CME_MINI:MESM2026 with SL 6628.75 and TP 6698.00
+2026-03-25 22:25:24,Order 2904750752 successfully placed
+2026-03-25 22:25:24,Modify position for symbol CME_MINI:MESM2026 with SL 6628.75
+2026-03-25 22:25:16,Order 2904750451 for symbol CME_MINI:MESM2026 has been executed at price 6632.75 for 2 units
+2026-03-25 22:25:16,Order 2904750451 successfully placed
+2026-03-25 22:25:16,Call to place market order to buy 2 units of symbol CME_MINI:MESM2026 
+2026-03-25 21:30:54,Order 2904516518 for symbol CME_MINI:MESM2026 has been executed at price 6633.50 for 2 units
+2026-03-25 21:27:41,Order 2904516518 modification confirmed
+2026-03-25 21:27:41,Modify position for symbol CME_MINI:MESM2026 with SL 6633.50
+2026-03-25 20:26:16,Order 2904516518 activated at price 6659.00
+2026-03-25 20:26:16,Order 2904516517 for symbol CME_MINI:MESM2026 has been executed at price 6644.75 for 2 units
+2026-03-25 20:26:16,Order 2904516518 successfully placed
+2026-03-25 20:26:16,Order 2904516517 successfully placed
+2026-03-25 20:26:16,Call to place market order to sell 2 units of symbol CME_MINI:MESM2026 with SL 6659.00
+2026-03-02 22:27:56,Order 2816136786 for symbol CME_MINI:MES1! has been executed at price 6843.75 for 5 units
+2026-03-02 22:27:56,Order 2816136787 successfully cancelled
+2026-03-02 22:27:05,Order 2816136787 successfully placed
+2026-03-02 22:27:05,Order 2816136786 successfully placed
+2026-03-02 22:27:05,Modify position for symbol CME_MINI:MES1! with SL 6843.75 and TP 6858.25
+2026-03-02 22:26:53,Order 2816136378 for symbol CME_MINI:MES1! has been executed at price 6847.00 for 5 units
+2026-03-02 22:26:53,Order 2816136378 successfully placed
+2026-03-02 22:26:53,Call to place market order to buy 5 units of symbol CME_MINI:MES1! 
+2026-03-02 22:26:39,Order 2816115351 for symbol CME_MINI:MES1! has been executed at price 6846.25 for 5 units
+2026-03-02 22:26:39,Order 2816116038 successfully cancelled
+2026-03-02 22:26:36,Order 2816116038 modification confirmed
+2026-03-02 22:26:36,Order 2816115351 modification confirmed
+2026-03-02 22:26:36,Modify position for symbol CME_MINI:MES1! with SL 6846.25 and TP 6843.00
+2026-03-02 22:25:41,Order 2816116038 modification confirmed
+2026-03-02 22:25:41,Order 2816115351 modification confirmed
+2026-03-02 22:25:40,Modify position for symbol CME_MINI:MES1! with SL 6847.00 and TP 6843.00
+2026-03-02 22:23:40,Order 2816116038 modification confirmed
+2026-03-02 22:23:40,Order 2816115351 modification confirmed
+2026-03-02 22:23:40,Modify position for symbol CME_MINI:MES1! with SL 6847.25 and TP 6843.00
+2026-03-02 22:23:28,Order 2816116038 modification confirmed
+2026-03-02 22:23:28,Order 2816115351 modification confirmed
+2026-03-02 22:23:28,Modify position for symbol CME_MINI:MES1! with SL 6847.50 and TP 6843.00
+2026-03-02 22:23:23,Order 2816116038 modification confirmed
+2026-03-02 22:23:23,Order 2816115351 modification confirmed
+2026-03-02 22:23:23,Modify position for symbol CME_MINI:MES1! with SL 6849.00 and TP 6843.00
+2026-03-02 22:17:36,Order 2816116038 successfully placed
+2026-03-02 22:17:36,Order 2816115351 modification confirmed
+2026-03-02 22:17:36,Modify position for symbol CME_MINI:MES1! with SL 6855.50 and TP 6843.00
+2026-03-02 22:17:18,Order 2816115351 successfully placed
+2026-03-02 22:17:18,Modify position for symbol CME_MINI:MES1! with SL 6855.50
+2026-03-02 22:16:48,Order 2816114238 for symbol CME_MINI:MES1! has been executed at price 6850.25 for 5 units
+2026-03-02 22:16:48,Order 2816114238 successfully placed
+2026-03-02 22:16:48,Call to place market order to sell 5 units of symbol CME_MINI:MES1! 
+2026-03-02 22:16:42,Order 2816110725 for symbol CME_MINI:MES1! has been executed at price 6850.25 for 5 units
+2026-03-02 22:16:30,Order 2816110725 modification confirmed
+2026-03-02 22:16:30,Modify position for symbol CME_MINI:MES1! with SL 6850.50
+2026-03-02 22:15:12,Order 2816110725 successfully placed
+2026-03-02 22:15:12,Modify position for symbol CME_MINI:MES1! with SL 6850.00
+2026-03-02 22:13:55,Order 2816107712 for symbol CME_MINI:MES1! has been executed at price 6849.25 for 5 units

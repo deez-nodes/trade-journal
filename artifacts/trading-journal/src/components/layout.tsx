@@ -1,6 +1,7 @@
 import { Link, useLocation } from "wouter";
 import {
   BarChart3,
+  Bot,
   LayoutDashboard,
   List,
   ListChecks,
@@ -21,6 +22,7 @@ export function Layout({ children }: LayoutProps) {
     { href: "/trades", icon: List, label: "Ledger" },
     { href: "/strategies", icon: ListChecks, label: "Playbook" },
     { href: "/stats", icon: BarChart3, label: "Analytics" },
+    { href: "/agent", icon: Bot, label: "Agent Tracker" },
   ];
 
   return (
